@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-25",
+  "quote_source": "通达信分日盘后包",
+  "limit_count_basis": "exchange_prices",
+  "market": {
+    "turnover_trillion": 1.38292722,
+    "rising": 567,
+    "falling": 4588,
+    "traded": 5216,
+    "limit_up": 51,
+    "limit_down": 48,
+    "max_streak": 5,
+    "previous_limit_avg_pct": -1.3731
+  },
+  "industry": {
+    "top": [
+      {
+        "name": "食品饮料",
+        "pct": 0.69,
+        "amount_yi": 303.0803,
+        "leader": "桂发祥（002820）"
+      },
+      {
+        "name": "煤炭",
+        "pct": 0.07,
+        "amount_yi": 82.9739,
+        "leader": "淮北矿业（600985）"
+      },
+      {
+        "name": "银行",
+        "pct": 0.05,
+        "amount_yi": 428.3791,
+        "leader": "交通银行（601328）"
+      },
+      {
+        "name": "商贸零售",
+        "pct": -0.5,
+        "amount_yi": 157.1506,
+        "leader": "中央商场（600280）"
+      },
+      {
+        "name": "钢铁",
+        "pct": -0.75,
+        "amount_yi": 48.4017,
+        "leader": "中信特钢（000708）"
+      }
+    ],
+    "bottom": [
+      {
+        "name": "电子",
+        "pct": -6.12,
+        "amount_yi": 3437.6976,
+        "leader": "灿芯股份（688691）"
+      },
+      {
+        "name": "电力设备",
+        "pct": -5.47,
+        "amount_yi": 945.9162,
+        "leader": "杭州柯林（688611）"
+      },
+      {
+        "name": "机械设备",
+        "pct": -4.44,
+        "amount_yi": 1087.5477,
+        "leader": "汇成真空（301392）"
+      },
+      {
+        "name": "汽车",
+        "pct": -3.88,
+        "amount_yi": 552.5195,
+        "leader": "阿尔特（300825）"
+      },
+      {
+        "name": "综合",
+        "pct": -3.64,
+        "amount_yi": 19.4832,
+        "leader": "毅昌科技（002420）"
+      }
+    ]
+  },
+  "concept": {
+    "top": [
+      {
+        "name": "青蒿素",
+        "pct": 1.4214
+      },
+      {
+        "name": "仿制药一致性评价",
+        "pct": 0.7177
+      },
+      {
+        "name": "流感",
+        "pct": 0.5796
+      },
+      {
+        "name": "维生素",
+        "pct": 0.2778
+      },
+      {
+        "name": "肝炎概念",
+        "pct": 0.0399
+      }
+    ],
+    "bottom": [
+      {
+        "name": "光刻机",
+        "pct": -7.7799
+      },
+      {
+        "name": "中芯国际概念",
+        "pct": -7.575
+      },
+      {
+        "name": "存储芯片",
+        "pct": -7.2969
+      },
+      {
+        "name": "光刻胶",
+        "pct": -7.1884
+      },
+      {
+        "name": "先进封装",
+        "pct": -6.8439
+      }
+    ]
+  },
+  "concept_source": "同花顺概念目录及相邻交易日收盘价",
+  "concept_count": 354,
+  "concept_missing": [],
+  "limit_ladder": [
+    {
+      "code": "002579",
+      "name": "中京电子",
+      "streak": 5,
+      "amount_yi": 41.8711,
+      "sealed_yi": 1.0729,
+      "industry": "元件"
+    },
+    {
+      "code": "002548",
+      "name": "金新农",
+      "streak": 4,
+      "amount_yi": 8.7523,
+      "sealed_yi": 1.0157,
+      "industry": "饲料"
+    },
+    {
+      "code": "002242",
+      "name": "九阳股份",
+      "streak": 3,
+      "amount_yi": 41.0899,
+      "sealed_yi": 2.7428,
+      "industry": "小家电"
+    },
+    {
+      "code": "002122",
+      "name": "汇洲智能",
+      "streak": 3,
+      "amount_yi": 8.1019,
+      "sealed_yi": 0.7022,
+      "industry": "通用设备"
+    },
+    {
+      "code": "002164",
+      "name": "宁波东力",
+      "streak": 3,
+      "amount_yi": 8.0852,
+      "sealed_yi": 1.2896,
+      "industry": "通用设备"
+    },
+    {
+      "code": "300703",
+      "name": "创源股份",
+      "streak": 3,
+      "amount_yi": 6.954,
+      "sealed_yi": 0.6764,
+      "industry": "文娱用品"
+    },
+    {
+      "code": "603926",
+      "name": "铁流股份",
+      "streak": 3,
+      "amount_yi": 4.7029,
+      "sealed_yi": 0.0285,
+      "industry": "汽车零部"
+    },
+    {
+      "code": "600814",
+      "name": "杭州解百",
+      "streak": 3,
+      "amount_yi": 3.3222,
+      "sealed_yi": 2.4555,
+      "industry": "一般零售"
+    },
+    {
+      "code": "600722",
+      "name": "金牛化工",
+      "streak": 2,
+      "amount_yi": 19.1325,
+      "sealed_yi": 0.5595,
+      "industry": "化学原料"
+    },
+    {
+      "code": "603360",
+      "name": "百傲化学",
+      "streak": 2,
+      "amount_yi": 5.8072,
+      "sealed_yi": 0.0301,
+      "industry": "农化制品"
+    }
+  ],
+  "selloff": [
+    {
+      "code": "300750",
+      "name": "宁德时代",
+      "pct": -8.33,
+      "amount_yi": 156.9217,
+      "industry": "电力设备"
+    },
+    {
+      "code": "688825",
+      "name": "长鑫科技",
+      "pct": -7.34,
+      "amount_yi": 94.8321,
+      "industry": "电子"
+    },
+    {
+      "code": "688347",
+      "name": "华虹宏力",
+      "pct": -13.89,
+      "amount_yi": 80.8686,
+      "industry": "电子"
+    },
+    {
+      "code": "002371",
+      "name": "北方华创",
+      "pct": -9.55,
+      "amount_yi": 66.9498,
+      "industry": "电子"
+    },
+    {
+      "code": "688012",
+      "name": "中微公司",
+      "pct": -7.46,
+      "amount_yi": 56.8658,
+      "industry": "电子"
+    },
+    {
+      "code": "300604",
+      "name": "长川科技",
+      "pct": -9.88,
+      "amount_yi": 36.6389,
+      "industry": "电子"
+    },
+    {
+      "code": "300413",
+      "name": "芒果超媒",
+      "pct": -8.59,
+      "amount_yi": 33.5506,
+      "industry": "传媒"
+    },
+    {
+      "code": "600584",
+      "name": "长电科技",
+      "pct": -7.87,
+      "amount_yi": 31.3909,
+      "industry": "电子"
+    },
+    {
+      "code": "688072",
+      "name": "拓荆科技",
+      "pct": -9.8,
+      "amount_yi": 30.5871,
+      "industry": "电子"
+    },
+    {
+      "code": "002156",
+      "name": "通富微电",
+      "pct": -8.46,
+      "amount_yi": 26.5819,
+      "industry": "电子"
+    }
+  ]
+}
