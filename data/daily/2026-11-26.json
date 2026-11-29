@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-26",
+  "quote_source": "通达信分日盘后包",
+  "limit_count_basis": "exchange_prices",
+  "market": {
+    "turnover_trillion": 1.31721706,
+    "rising": 1683,
+    "falling": 3375,
+    "traded": 5221,
+    "limit_up": 67,
+    "limit_down": 5,
+    "max_streak": 5,
+    "previous_limit_avg_pct": 3.2218
+  },
+  "industry": {
+    "top": [
+      {
+        "name": "通信",
+        "pct": 2.36,
+        "amount_yi": 991.4089,
+        "leader": "中嘉博创（000889）"
+      },
+      {
+        "name": "煤炭",
+        "pct": 2.35,
+        "amount_yi": 89.8209,
+        "leader": "昊华能源（601101）"
+      },
+      {
+        "name": "石油石化",
+        "pct": 1.77,
+        "amount_yi": 126.874,
+        "leader": "中曼石油（603619）"
+      },
+      {
+        "name": "有色金属",
+        "pct": 1.75,
+        "amount_yi": 605.1867,
+        "leader": "盛达资源（000603）"
+      },
+      {
+        "name": "综合",
+        "pct": 1.49,
+        "amount_yi": 22.6806,
+        "leader": "综艺股份（600770）"
+      }
+    ],
+    "bottom": [
+      {
+        "name": "美容护理",
+        "pct": -2.23,
+        "amount_yi": 32.0836,
+        "leader": "锦盛新材（300849）"
+      },
+      {
+        "name": "汽车",
+        "pct": -1.27,
+        "amount_yi": 513.7071,
+        "leader": "一彬科技（001278）"
+      },
+      {
+        "name": "电力设备",
+        "pct": -1.03,
+        "amount_yi": 844.8465,
+        "leader": "野马电池（605378）"
+      },
+      {
+        "name": "社会服务",
+        "pct": -0.94,
+        "amount_yi": 75.9172,
+        "leader": "祥源文旅（600576）"
+      },
+      {
+        "name": "非银金融",
+        "pct": -0.91,
+        "amount_yi": 227.9727,
+        "leader": "太平洋（601099）"
+      }
+    ]
+  },
+  "concept": {
+    "top": [
+      {
+        "name": "F5G概念",
+        "pct": 1.7566
+      },
+      {
+        "name": "6G概念",
+        "pct": 1.5676
+      },
+      {
+        "name": "金属镍",
+        "pct": 1.4305
+      },
+      {
+        "name": "黄金概念",
+        "pct": 1.3951
+      },
+      {
+        "name": "金属铅",
+        "pct": 1.3936
+      }
+    ],
+    "bottom": [
+      {
+        "name": "生物疫苗",
+        "pct": -2.1903
+      },
+      {
+        "name": "眼科医疗",
+        "pct": -2.1352
+      },
+      {
+        "name": "禽流感",
+        "pct": -2.1048
+      },
+      {
+        "name": "辅助生殖",
+        "pct": -1.9924
+      },
+      {
+        "name": "芬太尼",
+        "pct": -1.9858
+      }
+    ]
+  },
+  "concept_source": "同花顺概念目录及相邻交易日收盘价",
+  "concept_count": 354,
+  "concept_missing": [],
+  "limit_ladder": [
+    {
+      "code": "603960",
+      "name": "克来机电",
+      "streak": 5,
+      "amount_yi": 13.0543,
+      "sealed_yi": 0.6899,
+      "industry": "汽车零部"
+    },
+    {
+      "code": "600814",
+      "name": "杭州解百",
+      "streak": 4,
+      "amount_yi": 14.9314,
+      "sealed_yi": 0.0859,
+      "industry": "一般零售"
+    },
+    {
+      "code": "600722",
+      "name": "金牛化工",
+      "streak": 3,
+      "amount_yi": 15.0257,
+      "sealed_yi": 1.3165,
+      "industry": "化学原料"
+    },
+    {
+      "code": "603030",
+      "name": "全筑股份",
+      "streak": 3,
+      "amount_yi": 8.9736,
+      "sealed_yi": 0.5417,
+      "industry": "装修装饰"
+    },
+    {
+      "code": "600103",
+      "name": "青山纸业",
+      "streak": 2,
+      "amount_yi": 30.4755,
+      "sealed_yi": 0.3456,
+      "industry": "造纸"
+    },
+    {
+      "code": "600467",
+      "name": "好当家",
+      "streak": 2,
+      "amount_yi": 15.4809,
+      "sealed_yi": 0.546,
+      "industry": "渔业"
+    },
+    {
+      "code": "600227",
+      "name": "赤天化",
+      "streak": 2,
+      "amount_yi": 11.8167,
+      "sealed_yi": 0.1031,
+      "industry": "农化制品"
+    },
+    {
+      "code": "603324",
+      "name": "盛剑科技",
+      "streak": 2,
+      "amount_yi": 10.8515,
+      "sealed_yi": 0.0378,
+      "industry": "环保设备"
+    },
+    {
+      "code": "002197",
+      "name": "证通电子",
+      "streak": 2,
+      "amount_yi": 5.7039,
+      "sealed_yi": 1.04,
+      "industry": "计算机设"
+    },
+    {
+      "code": "600280",
+      "name": "中央商场",
+      "streak": 2,
+      "amount_yi": 4.918,
+      "sealed_yi": 0.3251,
+      "industry": "一般零售"
+    }
+  ],
+  "selloff": [
+    {
+      "code": "002685",
+      "name": "华东重机",
+      "pct": -10.01,
+      "amount_yi": 29.3985,
+      "industry": "机械设备"
+    },
+    {
+      "code": "601689",
+      "name": "拓普集团",
+      "pct": -7.24,
+      "amount_yi": 21.2793,
+      "industry": "汽车"
+    },
+    {
+      "code": "300006",
+      "name": "莱美药业",
+      "pct": -7.94,
+      "amount_yi": 16.4168,
+      "industry": "医药生物"
+    },
+    {
+      "code": "000711",
+      "name": "京蓝科技",
+      "pct": -8.85,
+      "amount_yi": 12.8686,
+      "industry": "环保"
+    },
+    {
+      "code": "600261",
+      "name": "阳光照明",
+      "pct": -7.78,
+      "amount_yi": 11.2261,
+      "industry": "家用电器"
+    },
+    {
+      "code": "688213",
+      "name": "思特威",
+      "pct": -8.66,
+      "amount_yi": 8.9462,
+      "industry": "电子"
+    },
+    {
+      "code": "603358",
+      "name": "华达科技",
+      "pct": -9.07,
+      "amount_yi": 8.7813,
+      "industry": "汽车"
+    },
+    {
+      "code": "301583",
+      "name": "托伦斯",
+      "pct": -8.95,
+      "amount_yi": 8.4289,
+      "industry": "电子"
+    },
+    {
+      "code": "300703",
+      "name": "创源股份",
+      "pct": -8.43,
+      "amount_yi": 8.2246,
+      "industry": "轻工制造"
+    },
+    {
+      "code": "688691",
+      "name": "灿芯股份",
+      "pct": -7.09,
+      "amount_yi": 7.0384,
+      "industry": "电子"
+    }
+  ]
+}

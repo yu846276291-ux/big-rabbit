@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-27",
+  "quote_source": "通达信分日盘后包",
+  "limit_count_basis": "exchange_prices",
+  "market": {
+    "turnover_trillion": 1.99948483,
+    "rising": 5025,
+    "falling": 181,
+    "traded": 5219,
+    "limit_up": 426,
+    "limit_down": 1,
+    "max_streak": 6,
+    "previous_limit_avg_pct": 5.7965
+  },
+  "industry": {
+    "top": [
+      {
+        "name": "电子",
+        "pct": 13.19,
+        "amount_yi": 5340.0065,
+        "leader": "菲沃泰（688371）"
+      },
+      {
+        "name": "通信",
+        "pct": 12.65,
+        "amount_yi": 1575.4472,
+        "leader": "仕佳光子（688313）"
+      },
+      {
+        "name": "计算机",
+        "pct": 10.1,
+        "amount_yi": 1308.3588,
+        "leader": "科蓝软件（300663）"
+      },
+      {
+        "name": "机械设备",
+        "pct": 8.63,
+        "amount_yi": 1543.0737,
+        "leader": "田中精机（300461）"
+      },
+      {
+        "name": "国防军工",
+        "pct": 7.16,
+        "amount_yi": 481.7176,
+        "leader": "科思科技（688788）"
+      }
+    ],
+    "bottom": [
+      {
+        "name": "银行",
+        "pct": -1.75,
+        "amount_yi": 494.7232,
+        "leader": "渝农商行（601077）"
+      },
+      {
+        "name": "煤炭",
+        "pct": -1.41,
+        "amount_yi": 118.7667,
+        "leader": "中国神华（601088）"
+      },
+      {
+        "name": "石油石化",
+        "pct": 0.36,
+        "amount_yi": 139.761,
+        "leader": "岳阳兴长（000819）"
+      },
+      {
+        "name": "农林牧渔",
+        "pct": 0.51,
+        "amount_yi": 291.0267,
+        "leader": "东方海洋（002086）"
+      },
+      {
+        "name": "食品饮料",
+        "pct": 0.53,
+        "amount_yi": 327.7125,
+        "leader": "青岛食品（001219）"
+      }
+    ]
+  },
+  "concept": {
+    "top": [
+      {
+        "name": "光刻机",
+        "pct": 14.2929
+      },
+      {
+        "name": "中芯国际概念",
+        "pct": 13.9058
+      },
+      {
+        "name": "存储芯片",
+        "pct": 13.6594
+      },
+      {
+        "name": "华为欧拉",
+        "pct": 13.2476
+      },
+      {
+        "name": "先进封装",
+        "pct": 12.9857
+      }
+    ],
+    "bottom": [
+      {
+        "name": "猪肉",
+        "pct": 1.5227
+      },
+      {
+        "name": "超级品牌",
+        "pct": 2.014
+      },
+      {
+        "name": "预制菜",
+        "pct": 2.4789
+      },
+      {
+        "name": "养鸡",
+        "pct": 2.6385
+      },
+      {
+        "name": "免税店",
+        "pct": 2.7143
+      }
+    ]
+  },
+  "concept_source": "同花顺概念目录及相邻交易日收盘价",
+  "concept_count": 354,
+  "concept_missing": [],
+  "limit_ladder": [
+    {
+      "code": "603960",
+      "name": "克来机电",
+      "streak": 6,
+      "amount_yi": 13.2816,
+      "sealed_yi": 0.473,
+      "industry": "汽车零部"
+    },
+    {
+      "code": "002872",
+      "name": "天圣制药",
+      "streak": 4,
+      "amount_yi": 8.3426,
+      "sealed_yi": 0.1461,
+      "industry": "化学制药"
+    },
+    {
+      "code": "002651",
+      "name": "利君股份",
+      "streak": 4,
+      "amount_yi": 7.3127,
+      "sealed_yi": 0.7713,
+      "industry": "航空装备"
+    },
+    {
+      "code": "603030",
+      "name": "全筑股份",
+      "streak": 4,
+      "amount_yi": 4.0395,
+      "sealed_yi": 0.8789,
+      "industry": "装修装饰"
+    },
+    {
+      "code": "600280",
+      "name": "中央商场",
+      "streak": 3,
+      "amount_yi": 8.2788,
+      "sealed_yi": 0.1291,
+      "industry": "一般零售"
+    },
+    {
+      "code": "002144",
+      "name": "宏达高科",
+      "streak": 3,
+      "amount_yi": 3.7102,
+      "sealed_yi": 0.5911,
+      "industry": "纺织制造"
+    },
+    {
+      "code": "002815",
+      "name": "崇达技术",
+      "streak": 2,
+      "amount_yi": 35.1208,
+      "sealed_yi": 0.3301,
+      "industry": "元件"
+    },
+    {
+      "code": "300324",
+      "name": "旋极信息",
+      "streak": 2,
+      "amount_yi": 30.4841,
+      "sealed_yi": 0.7516,
+      "industry": "计算机设"
+    },
+    {
+      "code": "002081",
+      "name": "金 螳 螂",
+      "streak": 2,
+      "amount_yi": 22.0926,
+      "sealed_yi": 0.1729,
+      "industry": "装修装饰"
+    },
+    {
+      "code": "002261",
+      "name": "拓维信息",
+      "streak": 2,
+      "amount_yi": 20.8795,
+      "sealed_yi": 2.4768,
+      "industry": "软件开发"
+    }
+  ],
+  "selloff": [
+    {
+      "code": "002086",
+      "name": "东方海洋",
+      "pct": -9.01,
+      "amount_yi": 34.5465,
+      "industry": "农林牧渔"
+    },
+    {
+      "code": "002548",
+      "name": "金新农",
+      "pct": -8.07,
+      "amount_yi": 12.4234,
+      "industry": "农林牧渔"
+    },
+    {
+      "code": "001219",
+      "name": "青岛食品",
+      "pct": -9.99,
+      "amount_yi": 8.8041,
+      "industry": "食品饮料"
+    }
+  ]
+}

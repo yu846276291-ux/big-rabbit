@@ -1,0 +1,53 @@
+name: A股收盘复盘
+on:
+  schedule:
+    - cron: '5 9 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '补跑日期 YYYYMMDD，留空使用北京时间当天'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-report-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: 采集并生成报告
+        id: collect
+        env:
+          REPORT_DATE: ${{ inputs.date }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        shell: bash
+        run: |
+          args=()
+          if [[ -n "$REPORT_DATE" ]]; then args+=(--date "$REPORT_DATE"); fi
+          python src/main.py "${args[@]}"
+      - name: 提交收盘数据
+        if: ${{ !cancelled() && steps.collect.outputs.published == 'true' }}
+        shell: bash
+        run: |
+          if [[ -z "$(git status --porcelain -- data/daily/ latest_report.md)" ]]; then exit 0; fi
+          git add -- data/daily/ latest_report.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新 A 股收盘复盘"
+          git push origin "HEAD:$GITHUB_REF_NAME"
