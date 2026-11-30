@@ -211,6 +211,28 @@ class TrendTests(unittest.TestCase):
 
 
 class ConceptTests(unittest.TestCase):
+    def test_dated_but_intraday_bar_cannot_replace_closed_quote(self):
+        day = date(2026, 11, 30)
+        quote = {"1": "20261130", "11": "2434.789", "open": 0, "dt": "1501"}
+        self.assertEqual(collector.confirmed_concept_close(quote, day, day, 2434.789, 2372.65), 2434.789)
+        for changed in ({"open": 1}, {"dt": "1155"}, {"1": "20261127"}, {"11": "2300"}):
+            with self.subTest(changed=changed), self.assertRaises(collector.DataError):
+                collector.confirmed_concept_close(quote | changed, day, day, 2434.789, 2372.65)
+        self.assertEqual(collector.confirmed_concept_close(quote | {"dt":"0256"}, day, date(2026,12,1),
+                                                          2434.789, None), 2434.789)
+
+    def test_conflicting_observation_is_preserved_but_excluded_until_verified(self):
+        old = dict(code="001", name="甲", pct=1, source="年度日线", status="ok")
+        failed = dict(old, pct=None, status="收盘点位未确认", close_check="pending")
+        archive = {"concept_count":1}
+        finish_concepts(archive, [old], [failed])
+        self.assertIsNone(archive["concept_rows"][0]["pct"])
+        self.assertEqual(archive["concept_rows"][0]["last_observation"]["pct"], 1)
+        self.assertEqual(archive["concept_count"], 0)
+        verified = dict(old, pct=2, close_check="verified", previous_close=100, close=102)
+        finish_concepts(archive, [verified], [failed])
+        self.assertEqual(archive["concept_rows"], [verified])
+
     def test_old_success_survives_renaming_and_nulls(self):
         old = [dict(code="001", name="甲", pct=2, source="日线", status="ok")]
         rows = [dict(code="001", name="甲新版", pct=None, source="日线", status="日期不足"),
@@ -230,7 +252,7 @@ class ConceptTests(unittest.TestCase):
         with patch.object(collector.ak,"stock_board_concept_name_ths",return_value=directory), \
                 patch.object(collector,"concept_prices",side_effect=prices) as calls, \
                 patch.object(collector,"recent_concept_prices",return_value={}), patch.object(collector.time,"sleep"):
-            rows=collector.concept_changes(DATES[-1],DATES[-2],lambda n:True,old)
+            rows=collector.concept_changes(DATES[-1],DATES[-2],lambda n:True,old,today=date(2026,12,15))
         self.assertEqual(calls.call_count,14)
         self.assertNotIn(names[0],[c.args[0] for c in calls.call_args_list])
         self.assertEqual(sum(x["pct"] is not None for x in rows),2)

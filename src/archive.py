@@ -48,6 +48,16 @@ def valid_core(m):
             and m["traded"] > 0 and m["rising"] + m["falling"] <= m["traded"])
 
 
+def valid_concept(row):
+    if (not all(row.get(k) for k in ("code", "name", "source")) or row.get("status") != "ok"
+            or not number(row.get("pct")) or row.get("close_check") == "pending"):
+        return False
+    if "close" in row or "previous_close" in row or row.get("close_check") == "verified":
+        return (all(number(row.get(k)) and row[k] > 0 for k in ("close", "previous_close"))
+                and row["pct"] == round(100 * (row["close"] / row["previous_close"] - 1), 4))
+    return True
+
+
 def quality(day):
     m = day.get("market") or {}
     rows = day.get("industry_rows") or []
@@ -64,8 +74,7 @@ def quality(day):
     concept_ok = (bool(concepts) and day.get("concept_directory_verified") is True
                   and len(concepts) == day.get("concept_universe_count")
                   and len({r.get("code") for r in concepts}) == len({r.get("name") for r in concepts}) == len(concepts)
-                  and all(r.get("code") and r.get("name") and r.get("source") and r.get("status") == "ok"
-                          and number(r.get("pct")) for r in concepts)
+                  and all(valid_concept(r) for r in concepts)
                   and day.get("concept_count") == len(concepts) and day.get("concept_missing") == []
                   and day.get("concept") == board(concepts))
     ladder, sell = day.get("limit_ladder"), day.get("selloff")
@@ -115,18 +124,27 @@ def finish_concepts(day, old, fresh):
     for item in fresh:
         previous = rows.get(item["code"]) or by_name.get(item["name"])
         r = dict(item)
-        if previous and number(previous.get("pct")) and not number(r.get("pct")):
-            r.update(pct=previous["pct"], source=previous["source"], status="ok")
+        if previous and valid_concept(previous):
+            if previous.get("close_check") == "verified" and r.get("close_check") != "verified":
+                r = dict(previous, code=r["code"], name=r["name"])
+            elif not number(r.get("pct")):
+                if r.get("close_check") == "pending":
+                    r["last_observation"] = {"pct": previous["pct"], "source": previous["source"]}
+                else:
+                    r = dict(previous, code=r["code"], name=r["name"])
+        elif previous and previous.get("last_observation") and not number(r.get("pct")):
+            r["last_observation"] = previous["last_observation"]
         if previous and previous["code"] != r["code"]:
             rows.pop(previous["code"], None)
         rows[r["code"]] = r
     if not rows:
         return
     values = sorted(rows.values(), key=lambda r: r["code"])
+    had_detail = bool(day.get("concept_rows"))
     day["concept_rows"] = values
     missing = sorted(r["name"] for r in values if not number(r.get("pct")))
     count_ok = len(values) - len(missing)
     # v1 retained only the extremes. Keep the better legacy board until reconstructed.
-    if count_ok >= day.get("concept_count", 0) or not day.get("concept"):
+    if had_detail or count_ok >= day.get("concept_count", 0) or not day.get("concept"):
         day.update(concept=board(values) if count_ok else None, concept_count=count_ok,
                    concept_missing=missing, concept_source="同花顺概念指数相邻交易日收盘价")

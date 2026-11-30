@@ -1,5 +1,6 @@
 """Public market data adapters. Dates passed to upstreams are Shanghai trade dates."""
 from collections import Counter
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
@@ -19,7 +20,7 @@ import akshare as ak
 import pandas as pd
 import requests
 from akshare.index.index_research_sw import _sw_session
-from archive import SW_CODES, number
+from archive import SW_CODES, valid_concept
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 LOG = logging.getLogger(__name__)
@@ -270,7 +271,36 @@ def concept_prices(name, first_year, last_year):
     return df.set_index("日期", verify_integrity=True)["收盘价"].dropna().to_dict()
 
 
-def recent_concept_prices(code, day, previous, annual):
+def concept_payload(symbol, period, headers):
+    response = requests.get(f"https://d.10jqka.com.cn/v4/line/{symbol}/01/{period}.js", headers=headers, timeout=15)
+    response.raise_for_status()
+    prefix = f"quotebridge_v4_line_{symbol}_01_{period}("
+    payload = response.text.strip().rstrip(";")
+    if not payload.startswith(prefix) or not payload.endswith(")"):
+        raise DataError("行情代码或报文格式不符")
+    return json.loads(payload[len(prefix):-1])
+
+
+def confirmed_concept_close(quote, day, today, recent, annual):
+    stamp = str(quote["1"])
+    if not re.fullmatch(r"[0-9]{8}", stamp) or not ymd(day) <= stamp <= ymd(today):
+        raise DataError("收盘快照日期不符")
+    if stamp > ymd(day):
+        if recent is None or (annual is not None and abs(annual - recent) > .0011):
+            raise DataError("历史收盘点位不符")
+        return recent
+    dt = str(quote.get("dt", ""))
+    after_close = re.fullmatch(r"(?:[01]\d|2[0-3])[0-5]\d", dt) and (
+        dt >= "1500" or (today > day and dt < "0930"))
+    if quote.get("open") != 0 or not after_close:
+        raise DataError("收盘快照时间或闭市状态未确认")
+    close = float(quote["11"])
+    if not any(v is not None and abs(v - close) <= .0011 for v in (recent, annual)):
+        raise DataError("闭市快照与日线点位不符")
+    return close
+
+
+def recent_concept_prices(code, day, previous, annual, today=None):
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/89.0.4389.90 Safari/537.36",
                "Referer": "https://q.10jqka.com.cn/"}
     page = requests.get(f"https://q.10jqka.com.cn/gn/detail/code/{code}", headers=headers, timeout=15)
@@ -279,13 +309,7 @@ def recent_concept_prices(code, day, previous, annual):
     if not match:
         raise DataError("缺少同花顺行情代码")
     symbol = "bk_" + match[1]
-    response = requests.get(f"https://d.10jqka.com.cn/v4/line/{symbol}/01/last.js", headers=headers, timeout=15)
-    response.raise_for_status()
-    prefix = f"quotebridge_v4_line_{symbol}_01_last("
-    payload = response.text.strip().rstrip(";")
-    if not payload.startswith(prefix) or not payload.endswith(")"):
-        raise DataError("行情代码或报文格式不符")
-    bars = json.loads(payload[len(prefix):-1])["data"]
+    bars = concept_payload(symbol, "last", headers)["data"]
     wanted = {ymd(day): day, ymd(previous): previous}
     prices = {}
     for bar in bars.split(";"):
@@ -293,18 +317,23 @@ def recent_concept_prices(code, day, previous, annual):
         if fields[0] in wanted:
             d = wanted[fields[0]]
             close = float(fields[4])
-            if d in prices or (d in annual and abs(close - annual[d]) > .0011):
+            if d in prices or (d in annual and (d == previous or today is None) and abs(close - annual[d]) > .0011):
                 raise DataError("同指数重复日线或与年线文件收盘值不符")
             prices[d] = close
+    if today is not None:
+        quote = concept_payload(symbol, "today", headers)[symbol]
+        prices[day] = confirmed_concept_close(quote, day, today, prices.get(day), annual.get(day))
     return prices
 
 
-def concept_changes(day, previous, allowed, existing=()):
+def concept_changes(day, previous, allowed, existing=(), today=None):
+    today = today or datetime.now(SHANGHAI).date()
+    check_close = 0 <= (today - day).days <= 7
     directory = retry("同花顺概念目录", ak.stock_board_concept_name_ths)
     directory = directory.loc[directory["name"].map(allowed), ["code", "name"]].drop_duplicates()
     if directory.empty or directory.code.duplicated().any() or directory.name.duplicated().any():
         raise DataError("同花顺概念目录为空或存在重复标识")
-    available = {r["code"]: r for r in existing if number(r.get("pct")) and r.get("source") and r.get("status") == "ok"}
+    available = {r["code"]: r for r in existing if valid_concept(r)}
     rows = []
     todo = []
     for code, name in directory.itertuples(index=False):
@@ -328,6 +357,8 @@ def concept_changes(day, previous, allowed, existing=()):
         nonlocal next_start
         code, name = pair
         row = dict(code=code, name=name, pct=None, source="同花顺概念指数日线", status="日期不足")
+        if check_close:
+            row["close_check"] = "pending"
         if time.monotonic() >= deadline:
             return dict(row, status="本轮时间预算已用完")
         with lock:
@@ -338,15 +369,21 @@ def concept_changes(day, previous, allowed, existing=()):
                 prices = concept_prices(name, previous.year, day.year)
             except (KeyError, ValueError, TypeError):
                 prices = {}
-            if day not in prices or previous not in prices:
+            if check_close:
+                prices = recent_concept_prices(code, day, previous, prices, today)
+                row["source"] = "同花顺同指数近期日线及日期快照核验"
+            elif day not in prices or previous not in prices:
                 prices = recent_concept_prices(code, day, previous, prices)
                 row["source"] = "同花顺同指数近期日线"
             if day in prices and previous in prices and all(math.isfinite(prices[d]) and prices[d] > 0 for d in (day, previous)):
-                row.update(pct=round(100 * (prices[day] / prices[previous] - 1), 4), status="ok")
+                row.update(pct=round(100 * (prices[day] / prices[previous] - 1), 4), status="ok",
+                           close=prices[day], previous_close=prices[previous])
+                if check_close:
+                    row["close_check"] = "verified"
         except Exception as exc:
             response = getattr(exc, "response", None)
             status = getattr(response, "status_code", None)
-            row["status"] = f"HTTP {status}" if status else type(exc).__name__
+            row["status"] = f"HTTP {status}" if status else (str(exc) if isinstance(exc, DataError) else type(exc).__name__)
             if status in (403, 429):
                 with lock:
                     next_start = max(next_start, time.monotonic() + 5)
@@ -389,5 +426,5 @@ def collect(day, previous, today, allowed, needed, old=None):
     if "industry" in needed:
         raw["industries"] = optional("行业板块", industries, day, previous, today)
     if "concept" in needed:
-        raw["concepts"] = optional("概念板块", concept_changes, day, previous, allowed, old.get("concept_rows") or [])
+        raw["concepts"] = optional("概念板块", concept_changes, day, previous, allowed, old.get("concept_rows") or [], today)
     return raw
