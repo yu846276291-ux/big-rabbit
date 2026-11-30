@@ -1,5 +1,6 @@
 """Filters, daily aggregates and shared report content."""
 import json
+from copy import deepcopy
 import math
 import os
 import re
@@ -10,6 +11,7 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+from archive import MODULES, SW_CODES, finish_concepts, finish_industries, number, quality, valid_core
 
 MISSING = "今日接口暂缺"
 BLACKLIST = (
@@ -43,39 +45,28 @@ def rounded(value, places=4):
     return round(float(value), places) if pd.notna(value) and math.isfinite(float(value)) else None
 
 
-def rank(frame):
-    def side(ascending):
-        ordered = frame.sort_values(["pct", "name"], ascending=[ascending, True])
-        return ordered.head(5).to_dict("records")
-    return {"top": side(False), "bottom": side(True)}
+def industry_rows(changes, all_stocks, valid, members):
+    amounts = {}
+    leaders, laggards = {}, {}
+    if members is not None:
+        amounts = all_stocks.groupby(all_stocks["代码"].map(members))["成交额"].sum().to_dict()
+        groups = valid.assign(sector=valid["代码"].map(members))
+        for name, group in groups.groupby("sector"):
+            def extreme(ascending):
+                row = group.sort_values(["涨跌幅", "代码"], ascending=[ascending, True]).iloc[0]
+                return f"{row['名称']}（{row['代码']}）"
+            leaders[name], laggards[name] = extreme(False), extreme(True)
+    return [dict(name=name, code=code, pct=rounded(changes.get(name)) if changes is not None else None,
+                 amount_yi=rounded(amounts[name] / 1e8) if name in amounts else None,
+                 leader=leaders.get(name), laggard=laggards.get(name)) for name, code in SW_CODES.items()]
 
 
-def industry_ranking(changes, all_stocks, valid_stocks, members):
-    if changes is None:
-        return None
-    frame = changes.rename("pct").rename_axis("name").reset_index()
-    if frame.pct.isna().any():
-        return None
-    result = rank(frame)
-    totals = all_stocks.groupby(all_stocks["代码"].map(members))["成交额"].sum() if members is not None else {}
-    groups = valid_stocks.assign(行业=valid_stocks["代码"].map(members)) if members is not None else None
-    for direction, rows in result.items():
-        for row in rows:
-            name = row["name"]
-            row["pct"] = rounded(row["pct"])
-            row["amount_yi"] = rounded(totals[name] / 1e8) if name in totals else None
-            row["leader"] = None
-            if groups is not None:
-                subset = groups.loc[groups["行业"].eq(name)].sort_values(
-                    ["涨跌幅", "代码"], ascending=[direction == "bottom", True])
-                if not subset.empty:
-                    stock = subset.iloc[0]
-                    row["leader"] = f"{stock['名称']}（{stock['代码']}）"
-    return result
-
-
-def build_snapshot(day, raw):
-    all_stocks = stocks(raw["quotes"], clean=False)
+def build_snapshot(day, raw, old=None, needed=None):
+    needed = set(MODULES) if needed is None else needed
+    snapshot = deepcopy(old or {})
+    quotes = raw["quotes"]
+    blank = pd.DataFrame(columns=["代码", "名称", "涨跌幅", "成交额"])
+    all_stocks = stocks(blank if quotes is None else quotes, clean=False)
     valid = stocks(all_stocks)
     market = {
         "turnover_trillion": rounded(all_stocks["成交额"].sum() / 1e12, 8),
@@ -106,7 +97,7 @@ def build_snapshot(day, raw):
                    "industry": r["所属行业"] if pd.notna(r["所属行业"]) else None} for _, r in picks.iterrows()]
     if raw["prior"] is not None:
         pct = pd.to_numeric(stocks(raw["prior"])["涨跌幅"], errors="coerce")
-        market["previous_limit_avg_pct"] = rounded(pct.mean())
+        market["previous_limit_avg_pct"] = rounded(pct.mean()) if len(pct) and pct.notna().all() else None
 
     picks = valid.loc[(valid["涨跌幅"] <= -7) & (valid["成交额"] >= 5e8)].sort_values(
         ["成交额", "代码"], ascending=[False, True]).head(10)
@@ -116,59 +107,80 @@ def build_snapshot(day, raw):
         industry = members.get(r["代码"]) if members is not None else None
         warnings.append({"code": r["代码"], "name": r["名称"], "pct": rounded(r["涨跌幅"]),
                          "amount_yi": rounded(r["成交额"] / 1e8), "industry": industry if pd.notna(industry) else None})
-    concepts = None
-    concept_source = None
-    missing = []
-    count = 0
-    if raw["concepts"] is not None:
-        frame, concept_source, missing = raw["concepts"]
-        frame = frame.rename(columns={"名称": "name", "涨跌幅": "pct"})
-        frame = frame.loc[frame.name.map(allowed_concept)].drop_duplicates("name").copy()
-        frame["pct"] = pd.to_numeric(frame.pct, errors="coerce")
-        missing = sorted(set(missing) | set(frame.loc[frame.pct.isna(), "name"]))
-        frame = frame.dropna()
-        count = len(frame)
-        if count:
-            concepts = rank(frame)
-            for side in concepts.values():
-                for row in side:
-                    row["pct"] = rounded(row["pct"])
-    return {
-        "schema_version": 1, "date": day.isoformat(), "quote_source": raw["source"],
-        "limit_count_basis": "exchange_prices", "market": market,
-        "industry": industry_ranking(raw["industries"], all_stocks, valid, members),
-        "concept": concepts, "concept_source": concept_source, "concept_count": count, "concept_missing": missing,
-        "limit_ladder": ladder, "selloff": warnings,
-    }
-
-
-def preserve_available(new, old):
-    """A failed optional request on a rerun must not erase good data for that day."""
-    if old is None:
-        return
-    if new["market"]["limit_up"] is None:
-        new["limit_count_basis"] = old.get("limit_count_basis", "eastmoney_pool")
-    for key in new["market"]:
-        if new["market"][key] is None:
-            new["market"][key] = old["market"].get(key)
-    if new["limit_ladder"] is None:
-        new["limit_ladder"] = old["limit_ladder"]
-    if new["industry"] is None:
-        new["industry"] = old["industry"]
-    elif old["industry"]:
-        previous = {(d, r["name"]): r for d, rows in old["industry"].items() for r in rows}
-        for d, rows in new["industry"].items():
-            for r in rows:
-                for key in ("leader", "amount_yi"):
-                    if r[key] is None:
-                        r[key] = previous.get((d, r["name"]), {}).get(key)
-    if old["concept"] and (new["concept"] is None or len(new["concept_missing"]) > len(old["concept_missing"])):
-        for key in ("concept", "concept_source", "concept_count", "concept_missing"):
-            new[key] = old[key]
-    old_labels = {row["code"]: row["industry"] for row in old["selloff"]}
-    for row in new["selloff"]:
-        if row["industry"] is None:
-            row["industry"] = old_labels.get(row["code"])
+    snapshot.update(schema_version=2, date=day.isoformat())
+    saved = snapshot.setdefault("market", {})
+    for key in market:
+        saved.setdefault(key, None)
+    weaker_quotes = valid_core(saved) and quotes is not None and market["traded"] < saved["traded"]
+    if "market" in needed:
+        if not valid_core(market):
+            raise ValueError("沪深核心行情缺失")
+        if not valid_core(saved) or market["traded"] >= saved["traded"]:
+            for key in ("traded", "rising", "falling", "turnover_trillion"):
+                saved[key] = market[key]
+            snapshot["quote_source"] = raw["source"]
+    if not valid_core(saved):
+        raise ValueError("没有可用的核心市场归档")
+    if "limits" in needed and market["limit_up"] is not None and not weaker_quotes:
+        saved.update(limit_up=market["limit_up"], limit_down=market["limit_down"])
+        snapshot["limit_count_basis"] = "exchange_prices"
+    snapshot.setdefault("limit_ladder", None)
+    if "up" in needed and ladder is not None and not up[["连板数", "成交额", "封板资金"]].isna().any().any():
+        if len(ladder) >= len(snapshot["limit_ladder"] or []):
+            prior_rows = {r["code"]: r for r in snapshot["limit_ladder"] or []}
+            for row in ladder:
+                row["industry"] = row["industry"] or prior_rows.get(row["code"], {}).get("industry")
+            if not (quality(snapshot)["up"] and any(not r["industry"] for r in ladder)):
+                snapshot["limit_ladder"] = ladder
+                saved["max_streak"] = market["max_streak"]
+    if "prior" in needed and raw["prior"] is not None:
+        if number(market["previous_limit_avg_pct"]):
+            saved["previous_limit_avg_pct"] = market["previous_limit_avg_pct"]
+            snapshot["previous_pool_empty"] = False
+        elif pct.empty and saved["previous_limit_avg_pct"] is None:
+            snapshot["previous_pool_empty"] = True
+    snapshot.setdefault("selloff", None)
+    if "selloff" in needed and quotes is not None and not weaker_quotes:
+        prior_rows = {r["code"]: r for r in snapshot.get("selloff") or []}
+        for row in warnings:
+            row["industry"] = row["industry"] or prior_rows.get(row["code"], {}).get("industry")
+        if len(warnings) >= len(prior_rows) and not (quality(snapshot)["selloff"] and any(not r["industry"] for r in warnings)):
+            snapshot["selloff"] = warnings
+    snapshot.setdefault("industry", None)
+    if "industry" in needed:
+        fresh = industry_rows(raw["industries"], all_stocks, valid, None if weaker_quotes else members)
+        base = snapshot.get("industry_rows") or []
+        if not base and snapshot["industry"]:
+            for side, picks in snapshot["industry"].items():
+                for r in picks:
+                    if r["name"] in SW_CODES:
+                        base.append(dict(code=SW_CODES[r["name"]], name=r["name"], pct=r.get("pct"),
+                                         amount_yi=r.get("amount_yi"), **{("leader" if side=="top" else "laggard"): r.get("leader")}))
+        if members is not None and not weaker_quotes:
+            matched = all_stocks["代码"].map(members).notna()
+            coverage = round(100 * all_stocks.loc[matched, "成交额"].sum() / all_stocks["成交额"].sum(), 6)
+            if coverage >= snapshot.get("classification_coverage_pct", 0):
+                snapshot["classification_coverage_pct"] = coverage
+            else:
+                for r in fresh:
+                    r.update(amount_yi=None, leader=None, laggard=None)
+        finish_industries(snapshot, base, fresh)
+    for key, default in (("concept", None), ("concept_source", None), ("concept_count", 0), ("concept_missing", [])):
+        snapshot.setdefault(key, default)
+    if "concept" in needed and raw["concepts"] is not None:
+        fresh = [r for r in raw["concepts"] if allowed_concept(r["name"])]
+        old_total = max(snapshot.get("concept_universe_count", 0),
+                        snapshot["concept_count"] + len(snapshot["concept_missing"]))
+        previous = snapshot.get("concept_rows") or []
+        if not previous and snapshot["concept_source"] == "同花顺概念目录及相邻交易日收盘价" and snapshot.get("concept"):
+            extremes = {r["name"]: r["pct"] for side in ("top", "bottom") for r in snapshot["concept"][side]}
+            previous = [dict(r, pct=extremes[r["name"]], source="同花顺指数日线（旧版归档）", status="ok")
+                        for r in fresh if r["name"] in extremes]
+        known = len({r["code"] for r in [*fresh, *previous]})
+        snapshot["concept_universe_count"] = max(old_total, known)
+        snapshot["concept_directory_verified"] = known >= old_total
+        finish_concepts(snapshot, previous, fresh)
+    return snapshot
 
 
 def atomic_write(path, content):
@@ -197,16 +209,72 @@ def history_files(folder):
 
 def read_day(path):
     obj = json.loads(path.read_text(encoding="utf-8"))
-    if obj["date"] != path.stem or obj.get("schema_version") != 1:
-        raise ValueError(f"历史文件日期或版本异常：{path.name}")
+    if not isinstance(obj, dict) or obj.get("date") != path.stem:
+        raise ValueError(f"归档日期不符：{path.name}")
+    if obj.get("schema_version") is None:
+        raise ValueError(f"归档缺少版本：{path.name}")
+    if obj.get("schema_version") not in (1, 2):
+        raise RuntimeError(f"不支持的归档版本：{path.name}")
+    if not isinstance(obj.get("market"), dict):
+        obj["market"] = {}
+    for key in ("turnover_trillion", "rising", "falling", "traded", "limit_up", "limit_down", "max_streak", "previous_limit_avg_pct"):
+        if not number(obj["market"].get(key)):
+            obj["market"][key] = None
+    obj.setdefault("quote_source", None)
+    obj.setdefault("concept_source", None)
+    for key in ("industry", "concept"):
+        value = obj.get(key)
+        if not (isinstance(value, dict) and all(isinstance(value.get(k), list)
+                and all(isinstance(r, dict) and r.get("name") and number(r.get("pct")) for r in value[k])
+                for k in ("top", "bottom"))):
+            obj[key] = None
+    for key in ("industry_rows", "concept_rows"):
+        if key in obj:
+            obj[key] = [r for r in (obj[key] if isinstance(obj[key], list) else [])
+                        if isinstance(r,dict) and r.get("code") and r.get("name")]
+    for key in ("limit_ladder", "selloff"):
+        if not isinstance(obj.get(key), list) or not all(isinstance(r, dict) and r.get("code") for r in obj[key]):
+            obj[key] = None
+        for r in obj[key] or []:
+            for field in ("name", "amount_yi", "industry", *(("streak", "sealed_yi") if key == "limit_ladder" else ("pct",))):
+                r.setdefault(field, None)
+    if not isinstance(obj.get("concept_missing"), list):
+        obj["concept_missing"] = []
+    if not isinstance(obj.get("concept_count"), int):
+        obj["concept_count"] = 0
     return obj
+
+
+def usable_board(day, key):
+    if not day.get(key):
+        return False
+    if key == "industry":
+        rows = day.get("industry_rows")
+        return not rows or sum(number(r.get("pct")) for r in rows) == 31
+    if day.get("concept_missing"):
+        return False
+    if day.get("schema_version") == 1:
+        return True
+    return quality(day)["concept"]
+
+
+def coverage_text(day):
+    rows = day.get("concept_rows") or []
+    valid = sum(number(r.get("pct")) for r in rows)
+    total = max(len(rows), day.get("concept_universe_count", 0))
+    if not rows:
+        valid = day.get("concept_count", 0)
+        total = valid + len(day.get("concept_missing") or [])
+    if not total:
+        return "概念目录或报价暂缺，覆盖率未知"
+    return f"有效概念 {valid}/{total}，缺失 {total-valid}，覆盖率 {100*valid/total:.2f}%"
 
 
 def hits(window, direction):
     found = defaultdict(list)
     for day in window:
         for key, kind in (("industry", "行业"), ("concept", "概念")):
-            if day[key] is None or (key == "concept" and day["concept_missing"]):
+            if not usable_board(day, key):
                 continue
             for name in {item["name"] for item in day[key][direction]}:
                 found[(kind, name)].append(day["date"])
@@ -220,7 +288,7 @@ def fmt(value, digits=None):
     return str(value) if digits is None else f"{value:.{digits}f}"
 
 
-def report(history, total, generated):
+def report(history, total, generated, calendar=None):
     day = history[-1]
     m = day["market"]
     blocks = []
@@ -237,6 +305,12 @@ def report(history, total, generated):
     line("p", f"数据日期：{day['date']}")
     line("p", f"生成时间（北京时间）：{generated}")
     line("p", f"历史样本数：已积累 {total} 个交易日")
+    checks = quality(day)
+    sector_rows = day.get("industry_rows") or []
+    line("p", f"申万一级行业完整 {sum(r.get('status') == 'ok' for r in sector_rows)}/31；{coverage_text(day)}。")
+    line("p", "模块状态：" + "，".join(f"{MODULES[k]}{'完整' if ok else '待补采'}" for k, ok in checks.items()))
+    if day.get("classification_coverage_pct") is not None:
+        line("p", f"已匹配申万行业的股票成交额占全市场 {day['classification_coverage_pct']:.4f}%，未匹配的成交额不分摊。")
     line("h2", "1. 市场温度计")
     table(["指标", "收盘数据"], [
         ("沪深 A 股总成交额（万亿元）", fmt(m["turnover_trillion"], 4)),
@@ -275,7 +349,7 @@ def report(history, total, generated):
                 fmt(r["industry"])) for r in day["limit_ladder"]])
     line("h2", "4. 放量大跌警示股")
     table(["代码", "名称", "涨跌幅（%）", "成交额（亿元）", "申万一级行业"],
-          [(r["code"], r["name"], fmt(r["pct"], 2), fmt(r["amount_yi"], 2), fmt(r["industry"])) for r in day["selloff"]])
+          [(r["code"], r["name"], fmt(r["pct"], 2), fmt(r["amount_yi"], 2), fmt(r["industry"])) for r in (day["selloff"] or [])], MISSING if day["selloff"] is None else "无符合条件的记录")
     line("h2", "5. 近 5 日 / 10 日资金趋势对比")
     line("p", "吸金与退潮按涨跌幅榜的重复上榜次数衡量。每个交易日、每类板块、每个方向最多计一次。")
     for size in (5, 10):
@@ -283,8 +357,8 @@ def report(history, total, generated):
         line("h3", f"近 {size} 个交易日（{window[0]['date']} 至 {day['date']}）")
         if len(window) < size:
             line("p", f"历史样本积累中（当前第 {len(window)}/{size} 个交易日）")
-        complete = sum(x["concept"] is not None and not x["concept_missing"] for x in window)
-        line("p", f"有效榜单天数：行业 {sum(x['industry'] is not None for x in window)}/{len(window)}，概念 {complete}/{len(window)}。")
+        complete = sum(usable_board(x, "concept") for x in window)
+        line("p", f"有效榜单天数：行业 {sum(usable_board(x, 'industry') for x in window)}/{len(window)}，概念 {complete}/{len(window)}。")
         for direction, title in (("top", "持续吸金主线"), ("bottom", "持续失血退潮")):
             line("h4", title)
             table(["类型", "板块", "上榜次数", "最近上榜日期"], hits(window, direction), "暂无上榜至少两次的板块。")
@@ -294,6 +368,9 @@ def report(history, total, generated):
         ("交易日", " -> ".join(x["date"] for x in recent)),
         ("最高连板数", " -> ".join(fmt(x["market"]["max_streak"]) for x in recent)),
         ("两市成交额（万亿元）", " -> ".join(fmt(x["market"]["turnover_trillion"], 4) for x in recent))])
+    if calendar is not None:
+        from trends import trend_blocks
+        blocks.extend(trend_blocks(history, calendar))
     return blocks
 
 

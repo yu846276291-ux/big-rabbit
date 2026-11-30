@@ -1,8 +1,14 @@
 """Public market data adapters. Dates passed to upstreams are Shanghai trade dates."""
+from collections import Counter
+from functools import lru_cache
+from pathlib import Path
+from threading import Lock
 import io
+import json
 import logging
 import math
 import random
+import re
 import struct
 import time
 import zipfile
@@ -12,6 +18,8 @@ from zoneinfo import ZoneInfo
 import akshare as ak
 import pandas as pd
 import requests
+from akshare.index.index_research_sw import _sw_session
+from archive import SW_CODES, number
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 LOG = logging.getLogger(__name__)
@@ -212,18 +220,30 @@ SW_NAMES = dict(item.split("=") for item in (
 ).split())
 
 
+def verified_sw():
+    # Upstream 1.20.70 disables TLS checks on its cached SW-only session.
+    _sw_session().verify = str(Path(__file__).resolve().parents[1] / "config/swsresearch-ca.pem")
+
+
+@lru_cache(maxsize=1)
+def classification_history():
+    verified_sw()
+    return ak.stock_industry_clf_hist_sw()
+
+
 def membership(day):
-    data = ak.stock_industry_clf_hist_sw()
+    data = classification_history()
     data = data.loc[data.start_date <= day].sort_values(["start_date", "update_time"])
     data = data.drop_duplicates("symbol", keep="last")
     return data.set_index("symbol").industry_code.str[:2].map(SW_NAMES)
 
 
 def industries(day, previous, today):
+    verified_sw()
     def daily(target):
         df = ak.index_analysis_daily_sw(symbol="一级行业", start_date=ymd(target), end_date=ymd(target))
         df = df.loc[df["发布日期"] == target].set_index("指数名称", verify_integrity=True)
-        if set(df.index) != set(SW_NAMES.values()):
+        if df["指数代码"].astype(str).to_dict() != SW_CODES or df["涨跌幅"].isna().any():
             raise DataError("申万当日一级行业数据未齐")
         return df
     try:
@@ -242,67 +262,132 @@ def industries(day, previous, today):
     return retry("申万收盘快照", spot)
 
 
-def concept_snapshot(names, quotes):
-    df = ak.stock_fund_flow_concept_ths(symbol="即时")
-    df = df.loc[df["行业"].isin(names)].copy()
-    # Undated table. Match quoted movers against the verified target-day cross section.
-    leaders = df[["领涨股", "领涨股-涨跌幅"]].drop_duplicates("领涨股")
-    matched = leaders.merge(quotes, left_on="领涨股", right_on="名称")
-    matched = matched.loc[matched["涨跌幅"].abs() > 0.1]
-    agree = (matched["领涨股-涨跌幅"] - matched["涨跌幅"]).abs() <= 0.02
-    if len(matched) < 5 or agree.mean() < 0.95:
-        raise DataError("同花顺即时榜与目标收盘行情不符")
-    return df.set_index("行业", verify_integrity=True)["行业-涨跌幅"].dropna().to_dict()
+@lru_cache(maxsize=768)
+def concept_prices(name, first_year, last_year):
+    # AKShare downloads yearly bars. Keeping a bounded in-process cache also
+    # lets a multi-day backfill read the same verified series only once.
+    df = ak.stock_board_concept_index_ths(symbol=name, start_date=f"{first_year}0101", end_date=f"{last_year}1231")
+    return df.set_index("日期", verify_integrity=True)["收盘价"].dropna().to_dict()
 
 
-def concept_changes(day, previous, today, allowed, quotes):
+def recent_concept_prices(code, day, previous, annual):
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/89.0.4389.90 Safari/537.36",
+               "Referer": "https://q.10jqka.com.cn/"}
+    page = requests.get(f"https://q.10jqka.com.cn/gn/detail/code/{code}", headers=headers, timeout=15)
+    page.raise_for_status()
+    match = re.search(r"""<input\b[^>]*\bid=["']clid["'][^>]*\bvalue=["'](\d+)["']""", page.text)
+    if not match:
+        raise DataError("缺少同花顺行情代码")
+    symbol = "bk_" + match[1]
+    response = requests.get(f"https://d.10jqka.com.cn/v4/line/{symbol}/01/last.js", headers=headers, timeout=15)
+    response.raise_for_status()
+    prefix = f"quotebridge_v4_line_{symbol}_01_last("
+    payload = response.text.strip().rstrip(";")
+    if not payload.startswith(prefix) or not payload.endswith(")"):
+        raise DataError("行情代码或报文格式不符")
+    bars = json.loads(payload[len(prefix):-1])["data"]
+    wanted = {ymd(day): day, ymd(previous): previous}
+    prices = {}
+    for bar in bars.split(";"):
+        fields = bar.split(",")
+        if fields[0] in wanted:
+            d = wanted[fields[0]]
+            close = float(fields[4])
+            if d in prices or (d in annual and abs(close - annual[d]) > .0011):
+                raise DataError("同指数重复日线或与年线文件收盘值不符")
+            prices[d] = close
+    return prices
+
+
+def concept_changes(day, previous, allowed, existing=()):
     directory = retry("同花顺概念目录", ak.stock_board_concept_name_ths)
-    names = sorted(set(filter(allowed, directory["name"])))
-    if not names:
-        raise DataError("同花顺概念目录为空")
+    directory = directory.loc[directory["name"].map(allowed), ["code", "name"]].drop_duplicates()
+    if directory.empty or directory.code.duplicated().any() or directory.name.duplicated().any():
+        raise DataError("同花顺概念目录为空或存在重复标识")
+    available = {r["code"]: r for r in existing if number(r.get("pct")) and r.get("source") and r.get("status") == "ok"}
+    rows = []
+    todo = []
+    for code, name in directory.itertuples(index=False):
+        code = str(code)
+        old = available.get(code)
+        if old:
+            rows.append(dict(old, name=name))
+        else:
+            todo.append((code, name))
 
-    def fetch(name):
-        df = ak.stock_board_concept_index_ths(symbol=name, start_date=ymd(previous), end_date=ymd(day))
-        prices = df.set_index("日期", verify_integrity=True)["收盘价"]
-        if day not in prices or previous not in prices:
-            return None
-        if not (prices[day] > 0 and prices[previous] > 0):
-            raise DataError("指数收盘点位无效")
-        return 100 * (prices[day] / prices[previous] - 1)
+    # Pace starts across both workers. Retry transient errors in later passes
+    # so a single failing sector cannot starve the rest of the directory.
+    lock = Lock()
+    next_start = 0.0
+    deadline = time.monotonic() + 18 * 60
+    # If a prior run exhausted its budget, visit those outstanding codes first.
+    deferred = {r["code"] for r in existing if r.get("status") == "本轮时间预算已用完"}
+    todo.sort(key=lambda pair: pair[0] not in deferred)
 
-    def one(name):
-        return optional(name, retry, name, fetch, name)
+    def fetch(pair):
+        nonlocal next_start
+        code, name = pair
+        row = dict(code=code, name=name, pct=None, source="同花顺概念指数日线", status="日期不足")
+        if time.monotonic() >= deadline:
+            return dict(row, status="本轮时间预算已用完")
+        with lock:
+            time.sleep(max(0, next_start - time.monotonic()))
+            next_start = time.monotonic() + random.uniform(.20, .35)
+        try:
+            try:
+                prices = concept_prices(name, previous.year, day.year)
+            except (KeyError, ValueError, TypeError):
+                prices = {}
+            if day not in prices or previous not in prices:
+                prices = recent_concept_prices(code, day, previous, prices)
+                row["source"] = "同花顺同指数近期日线"
+            if day in prices and previous in prices and all(math.isfinite(prices[d]) and prices[d] > 0 for d in (day, previous)):
+                row.update(pct=round(100 * (prices[day] / prices[previous] - 1), 4), status="ok")
+        except Exception as exc:
+            response = getattr(exc, "response", None)
+            status = getattr(response, "status_code", None)
+            row["status"] = f"HTTP {status}" if status else type(exc).__name__
+            if status in (403, 429):
+                with lock:
+                    next_start = max(next_start, time.monotonic() + 5)
+        return row
 
-    values_by_name = {}
-    source = "同花顺概念目录及相邻交易日收盘价"
-    if day == today:
-        values_by_name = optional("概念收盘快照", retry, "概念收盘快照", concept_snapshot, names, quotes) or {}
-        if values_by_name:
-            source = "同花顺概念目录及经收盘行情核对的即时榜，缺项按日线补充"
-    pending = [name for name in names if name not in values_by_name]
-    with ThreadPoolExecutor(max_workers=3) as workers:
-        for start in range(0, len(pending), 12):
-            group = pending[start:start + 12]
-            batch = list(workers.map(one, group))
-            values_by_name.update(zip(group, batch))
-            if len(group) == 12 and all(v is None for v in batch):
-                LOG.warning("本批 12 个概念均无当日报价，其余缺项统一标记")
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        for attempt in range(4):
+            if not todo:
                 break
-    values = [values_by_name.get(name) for name in names]
-    missing = [n for n, v in zip(names, values) if v is None]
-    frame = pd.DataFrame({"名称": names, "涨跌幅": values}).dropna()
-    if frame.empty:
-        raise DataError("指定日没有可核验的概念日线")
-    return frame, source, missing
+            if attempt:
+                time.sleep(random.uniform(3, 5) * 2 ** (attempt - 1))
+            pending = []
+            for row in workers.map(fetch, todo):
+                if attempt < 3 and row["status"] not in ("ok", "日期不足", "本轮时间预算已用完"):
+                    pending.append((row["code"], row["name"]))
+                else:
+                    rows.append(row)
+            todo = pending
+    LOG.info("概念日线 %s，共 %d 项，沿用 %d 项，状态 %s", day, len(rows), len(available),
+             dict(Counter(r["status"] for r in rows)))
+    return rows
 
 
-def collect(day, previous, today, allowed):
-    quotes, source = market_quotes(day, today)
-    return {
-        "quotes": quotes, "source": source,
-        "up": pool(ak.stock_zt_pool_em, day, ["代码", "名称", "连板数", "成交额", "封板资金", "所属行业"]),
-        "prior": pool(ak.stock_zt_pool_previous_em, day, ["代码", "名称", "涨跌幅"]),
-        "members": optional("申万行业归属", retry, "申万行业归属", membership, day),
-        "industries": optional("行业板块", industries, day, previous, today),
-        "concepts": optional("概念板块", concept_changes, day, previous, today, allowed, quotes),
-    }
+def collect(day, previous, today, allowed, needed, old=None):
+    old = old or {}
+    raw = dict(quotes=None, source=None, up=None, prior=None, members=None, industries=None, concepts=None)
+    if needed & {"market", "limits", "selloff", "industry"}:
+        if "market" in needed:
+            raw["quotes"], raw["source"] = market_quotes(day, today)
+        else:
+            result = optional("补采行情", market_quotes, day, today)
+            if result is not None:
+                raw["quotes"], raw["source"] = result
+    if "up" in needed:
+        raw["up"] = pool(ak.stock_zt_pool_em, day, ["代码", "名称", "连板数", "成交额", "封板资金", "所属行业"])
+    if "prior" in needed:
+        raw["prior"] = pool(ak.stock_zt_pool_previous_em, day, ["代码", "名称", "涨跌幅"])
+    if needed & {"selloff", "industry"} and raw["quotes"] is not None:
+        raw["members"] = optional("申万行业归属", retry, "申万行业归属", membership, day)
+    if "industry" in needed:
+        raw["industries"] = optional("行业板块", industries, day, previous, today)
+    if "concept" in needed:
+        raw["concepts"] = optional("概念板块", concept_changes, day, previous, allowed, old.get("concept_rows") or [])
+    return raw

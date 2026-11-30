@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "date": "2026-11-27",
   "quote_source": "通达信分日盘后包",
   "limit_count_basis": "exchange_prices",
@@ -125,7 +125,7 @@
       }
     ]
   },
-  "concept_source": "同花顺概念目录及相邻交易日收盘价",
+  "concept_source": "同花顺概念指数相邻交易日收盘价",
   "concept_count": 354,
   "concept_missing": [],
   "limit_ladder": [
@@ -232,5 +232,2863 @@
       "amount_yi": 8.8041,
       "industry": "食品饮料"
     }
-  ]
+  ],
+  "classification_coverage_pct": 100.0,
+  "industry_rows": [
+    {
+      "code": "801010",
+      "name": "农林牧渔",
+      "pct": 0.51,
+      "amount_yi": 291.0267,
+      "laggard": "东方海洋（002086）",
+      "leader": "路德科技（688156）",
+      "share_pct": 1.455508,
+      "status": "ok",
+      "pct_rank": 28,
+      "amount_rank": 17
+    },
+    {
+      "name": "基础化工",
+      "code": "801030",
+      "pct": 5.56,
+      "amount_yi": 906.8744,
+      "leader": "联合化学（301209）",
+      "laggard": "英 力 特（000635）",
+      "share_pct": 4.53554,
+      "status": "ok",
+      "pct_rank": 13,
+      "amount_rank": 7
+    },
+    {
+      "name": "钢铁",
+      "code": "801040",
+      "pct": 2.48,
+      "amount_yi": 68.1205,
+      "leader": "金洲管道（002443）",
+      "laggard": "宝钢股份（600019）",
+      "share_pct": 0.34069,
+      "status": "ok",
+      "pct_rank": 23,
+      "amount_rank": 29
+    },
+    {
+      "name": "有色金属",
+      "code": "801050",
+      "pct": 6.25,
+      "amount_yi": 873.4204,
+      "leader": "龙磁科技（300835）",
+      "laggard": "闽发铝业（002578）",
+      "share_pct": 4.368227,
+      "status": "ok",
+      "pct_rank": 8,
+      "amount_rank": 8
+    },
+    {
+      "code": "801080",
+      "name": "电子",
+      "pct": 13.19,
+      "amount_yi": 5340.0065,
+      "leader": "菲沃泰（688371）",
+      "laggard": "安克创新（300866）",
+      "share_pct": 26.706912,
+      "status": "ok",
+      "pct_rank": 1,
+      "amount_rank": 1
+    },
+    {
+      "name": "家用电器",
+      "code": "801110",
+      "pct": 0.92,
+      "amount_yi": 375.839,
+      "leader": "九联科技（688609）",
+      "laggard": "海信视像（600060）",
+      "share_pct": 1.879679,
+      "status": "ok",
+      "pct_rank": 26,
+      "amount_rank": 14
+    },
+    {
+      "code": "801120",
+      "name": "食品饮料",
+      "pct": 0.53,
+      "amount_yi": 327.7125,
+      "laggard": "青岛食品（001219）",
+      "leader": "莲花控股（600186）",
+      "share_pct": 1.638985,
+      "status": "ok",
+      "pct_rank": 27,
+      "amount_rank": 16
+    },
+    {
+      "name": "纺织服饰",
+      "code": "801130",
+      "pct": 3.84,
+      "amount_yi": 143.7643,
+      "leader": "恒辉安防（300952）",
+      "laggard": "罗莱生活（002293）",
+      "share_pct": 0.719007,
+      "status": "ok",
+      "pct_rank": 22,
+      "amount_rank": 24
+    },
+    {
+      "name": "轻工制造",
+      "code": "801140",
+      "pct": 4.99,
+      "amount_yi": 197.6961,
+      "leader": "康力源（301287）",
+      "laggard": "XD青山纸（600103）",
+      "share_pct": 0.988735,
+      "status": "ok",
+      "pct_rank": 15,
+      "amount_rank": 22
+    },
+    {
+      "name": "医药生物",
+      "code": "801150",
+      "pct": 4.85,
+      "amount_yi": 1000.3852,
+      "leader": "博腾股份（300363）",
+      "laggard": "桂林三金（002275）",
+      "share_pct": 5.003215,
+      "status": "ok",
+      "pct_rank": 16,
+      "amount_rank": 6
+    },
+    {
+      "name": "公用事业",
+      "code": "801160",
+      "pct": 1.16,
+      "amount_yi": 344.9127,
+      "leader": "新筑股份（002480）",
+      "laggard": "东方环宇（603706）",
+      "share_pct": 1.725008,
+      "status": "ok",
+      "pct_rank": 24,
+      "amount_rank": 15
+    },
+    {
+      "name": "交通运输",
+      "code": "801170",
+      "pct": 1.09,
+      "amount_yi": 246.1273,
+      "leader": "海晨股份（300873）",
+      "laggard": "龙江交通（601188）",
+      "share_pct": 1.230954,
+      "status": "ok",
+      "pct_rank": 25,
+      "amount_rank": 18
+    },
+    {
+      "name": "房地产",
+      "code": "801180",
+      "pct": 4.37,
+      "amount_yi": 113.0848,
+      "leader": "香江控股（600162）",
+      "laggard": "中国国贸（600007）",
+      "share_pct": 0.56557,
+      "status": "ok",
+      "pct_rank": 18,
+      "amount_rank": 27
+    },
+    {
+      "name": "商贸零售",
+      "code": "801200",
+      "pct": 4.06,
+      "amount_yi": 216.9999,
+      "leader": "新迅达（300518）",
+      "laggard": "国芳集团（601086）",
+      "share_pct": 1.085279,
+      "status": "ok",
+      "pct_rank": 21,
+      "amount_rank": 20
+    },
+    {
+      "name": "社会服务",
+      "code": "801210",
+      "pct": 5.72,
+      "amount_yi": 109.9511,
+      "leader": "科德教育（300192）",
+      "laggard": "长白山（603099）",
+      "share_pct": 0.549897,
+      "status": "ok",
+      "pct_rank": 10,
+      "amount_rank": 28
+    },
+    {
+      "name": "综合",
+      "code": "801230",
+      "pct": 6.7,
+      "amount_yi": 27.2937,
+      "leader": "群兴玩具（002575）",
+      "laggard": "天宸股份（600620）",
+      "share_pct": 0.136504,
+      "status": "ok",
+      "pct_rank": 7,
+      "amount_rank": 31
+    },
+    {
+      "name": "建筑材料",
+      "code": "801710",
+      "pct": 5.58,
+      "amount_yi": 199.5398,
+      "leader": "雄塑科技（300599）",
+      "laggard": "福建水泥（600802）",
+      "share_pct": 0.997956,
+      "status": "ok",
+      "pct_rank": 12,
+      "amount_rank": 21
+    },
+    {
+      "name": "建筑装饰",
+      "code": "801720",
+      "pct": 4.07,
+      "amount_yi": 232.8307,
+      "leader": "奥雅股份（300949）",
+      "laggard": "四川路桥（600039）",
+      "share_pct": 1.164453,
+      "status": "ok",
+      "pct_rank": 20,
+      "amount_rank": 19
+    },
+    {
+      "name": "电力设备",
+      "code": "801730",
+      "pct": 7.03,
+      "amount_yi": 1261.0736,
+      "leader": "英杰电气（300820）",
+      "laggard": "许继电气（000400）",
+      "share_pct": 6.306993,
+      "status": "ok",
+      "pct_rank": 6,
+      "amount_rank": 5
+    },
+    {
+      "code": "801740",
+      "name": "国防军工",
+      "pct": 7.16,
+      "amount_yi": 481.7176,
+      "leader": "科思科技（688788）",
+      "laggard": "中国船舶（600150）",
+      "share_pct": 2.409209,
+      "status": "ok",
+      "pct_rank": 5,
+      "amount_rank": 13
+    },
+    {
+      "code": "801750",
+      "name": "计算机",
+      "pct": 10.1,
+      "amount_yi": 1308.3588,
+      "leader": "科蓝软件（300663）",
+      "laggard": "和仁科技（300550）",
+      "share_pct": 6.54348,
+      "status": "ok",
+      "pct_rank": 3,
+      "amount_rank": 4
+    },
+    {
+      "name": "传媒",
+      "code": "801760",
+      "pct": 6.06,
+      "amount_yi": 654.924,
+      "leader": "幸福蓝海（300528）",
+      "laggard": "新华文轩（601811）",
+      "share_pct": 3.275464,
+      "status": "ok",
+      "pct_rank": 9,
+      "amount_rank": 10
+    },
+    {
+      "code": "801770",
+      "name": "通信",
+      "pct": 12.65,
+      "amount_yi": 1575.4472,
+      "leader": "仕佳光子（688313）",
+      "laggard": "北纬科技（002148）",
+      "share_pct": 7.879266,
+      "status": "ok",
+      "pct_rank": 2,
+      "amount_rank": 2
+    },
+    {
+      "code": "801780",
+      "name": "银行",
+      "pct": -1.75,
+      "amount_yi": 494.7232,
+      "laggard": "渝农商行（601077）",
+      "leader": "紫金银行（601860）",
+      "share_pct": 2.474253,
+      "status": "ok",
+      "pct_rank": 31,
+      "amount_rank": 12
+    },
+    {
+      "name": "非银金融",
+      "code": "801790",
+      "pct": 4.61,
+      "amount_yi": 507.6432,
+      "leader": "仁东控股（002647）",
+      "laggard": "江苏金租（600901）",
+      "share_pct": 2.53887,
+      "status": "ok",
+      "pct_rank": 17,
+      "amount_rank": 11
+    },
+    {
+      "name": "汽车",
+      "code": "801880",
+      "pct": 5.65,
+      "amount_yi": 708.5771,
+      "leader": "德尔股份（300473）",
+      "laggard": "襄阳轴承（000678）",
+      "share_pct": 3.543798,
+      "status": "ok",
+      "pct_rank": 11,
+      "amount_rank": 9
+    },
+    {
+      "code": "801890",
+      "name": "机械设备",
+      "pct": 8.63,
+      "amount_yi": 1543.0737,
+      "leader": "田中精机（300461）",
+      "laggard": "华东重机（002685）",
+      "share_pct": 7.717356,
+      "status": "ok",
+      "pct_rank": 4,
+      "amount_rank": 3
+    },
+    {
+      "code": "801950",
+      "name": "煤炭",
+      "pct": -1.41,
+      "amount_yi": 118.7667,
+      "laggard": "中国神华（601088）",
+      "leader": "新大洲A（000571）",
+      "share_pct": 0.593987,
+      "status": "ok",
+      "pct_rank": 30,
+      "amount_rank": 26
+    },
+    {
+      "code": "801960",
+      "name": "石油石化",
+      "pct": 0.36,
+      "amount_yi": 139.761,
+      "laggard": "岳阳兴长（000819）",
+      "leader": "和顺石油（603353）",
+      "share_pct": 0.698985,
+      "status": "ok",
+      "pct_rank": 29,
+      "amount_rank": 25
+    },
+    {
+      "name": "环保",
+      "code": "801970",
+      "pct": 5.45,
+      "amount_yi": 148.235,
+      "leader": "德林海（688069）",
+      "laggard": "军信股份（301109）",
+      "share_pct": 0.741366,
+      "status": "ok",
+      "pct_rank": 14,
+      "amount_rank": 23
+    },
+    {
+      "name": "美容护理",
+      "code": "801980",
+      "pct": 4.21,
+      "amount_yi": 36.9616,
+      "leader": "洁雅股份（301108）",
+      "laggard": "登康口腔（001328）",
+      "share_pct": 0.184856,
+      "status": "ok",
+      "pct_rank": 19,
+      "amount_rank": 30
+    }
+  ],
+  "concept_directory_verified": true,
+  "concept_rows": [
+    {
+      "code": "300008",
+      "name": "新能源汽车",
+      "pct": 8.5127,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300013",
+      "name": "大飞机",
+      "pct": 7.9326,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300018",
+      "name": "参股保险",
+      "pct": 4.0002,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300019",
+      "name": "网络游戏",
+      "pct": 5.9903,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300023",
+      "name": "食品安全",
+      "pct": 7.4328,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300037",
+      "name": "智能电网",
+      "pct": 8.2454,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300038",
+      "name": "流感",
+      "pct": 4.9111,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300061",
+      "name": "京津冀一体化",
+      "pct": 6.9312,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300066",
+      "name": "海峡两岸",
+      "pct": 7.6935,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300075",
+      "name": "禽流感",
+      "pct": 4.389,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300082",
+      "name": "军工",
+      "pct": 8.626,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300084",
+      "name": "煤化工概念",
+      "pct": 3.2366,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300085",
+      "name": "氟化工概念",
+      "pct": 7.7698,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300087",
+      "name": "横琴新区",
+      "pct": 7.0372,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300098",
+      "name": "磷化工",
+      "pct": 6.2998,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300100",
+      "name": "参股券商",
+      "pct": 4.4291,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300105",
+      "name": "海工装备",
+      "pct": 7.2838,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300106",
+      "name": "生物疫苗",
+      "pct": 5.6559,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300127",
+      "name": "3D打印",
+      "pct": 9.3986,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300134",
+      "name": "PM2.5",
+      "pct": 8.8545,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300157",
+      "name": "草甘膦",
+      "pct": 4.3285,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300163",
+      "name": "车联网(车路协同)",
+      "pct": 9.0197,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300168",
+      "name": "创投",
+      "pct": 6.7496,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300180",
+      "name": "时空大数据",
+      "pct": 9.653,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300188",
+      "name": "移动支付",
+      "pct": 9.3203,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300200",
+      "name": "风电",
+      "pct": 6.443,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300220",
+      "name": "期货概念",
+      "pct": 5.8824,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300221",
+      "name": "固废处理",
+      "pct": 5.5933,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300223",
+      "name": "光热发电",
+      "pct": 6.1459,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300236",
+      "name": "国产航母",
+      "pct": 6.2511,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300238",
+      "name": "核电",
+      "pct": 7.0012,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300248",
+      "name": "黄金概念",
+      "pct": 5.7365,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300261",
+      "name": "建筑节能",
+      "pct": 6.2572,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300269",
+      "name": "举牌",
+      "pct": 6.233,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300277",
+      "name": "可燃冰",
+      "pct": 3.4073,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300309",
+      "name": "苹果概念",
+      "pct": 10.6985,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300316",
+      "name": "燃料电池",
+      "pct": 7.5594,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300337",
+      "name": "石墨烯",
+      "pct": 8.0877,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300345",
+      "name": "水利",
+      "pct": 6.8278,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300351",
+      "name": "钛白粉概念",
+      "pct": 5.379,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300352",
+      "name": "碳纤维",
+      "pct": 8.2051,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300353",
+      "name": "特高压",
+      "pct": 7.7509,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300358",
+      "name": "天然气",
+      "pct": 4.9235,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300374",
+      "name": "污水处理",
+      "pct": 6.0932,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300378",
+      "name": "物联网",
+      "pct": 9.3458,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300382",
+      "name": "稀土永磁",
+      "pct": 7.279,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300386",
+      "name": "新疆振兴",
+      "pct": 5.007,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300402",
+      "name": "页岩气",
+      "pct": 5.0311,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300419",
+      "name": "云计算",
+      "pct": 10.1981,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300435",
+      "name": "转基因",
+      "pct": 3.228,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300451",
+      "name": "猪肉",
+      "pct": 1.5227,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300642",
+      "name": "智慧城市",
+      "pct": 8.7469,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300682",
+      "name": "智能医疗",
+      "pct": 8.1142,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300722",
+      "name": "卫星导航",
+      "pct": 9.689,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300723",
+      "name": "无线充电",
+      "pct": 8.6643,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300733",
+      "name": "锂电池概念",
+      "pct": 8.3333,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300756",
+      "name": "网络安全",
+      "pct": 10.3969,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300786",
+      "name": "充电桩",
+      "pct": 7.9139,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300795",
+      "name": "太赫兹",
+      "pct": 9.1222,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300800",
+      "name": "安防",
+      "pct": 9.7497,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300806",
+      "name": "文化传媒概念",
+      "pct": 5.8188,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300809",
+      "name": "小金属概念",
+      "pct": 6.6142,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300814",
+      "name": "家用电器",
+      "pct": 7.797,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300816",
+      "name": "机器人概念",
+      "pct": 8.8247,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300830",
+      "name": "量子科技",
+      "pct": 9.8193,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300836",
+      "name": "乡村振兴",
+      "pct": 5.3183,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300841",
+      "name": "新型城镇化",
+      "pct": 6.3949,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300843",
+      "name": "5G",
+      "pct": 10.2909,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300845",
+      "name": "特钢概念",
+      "pct": 4.4474,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300858",
+      "name": "土地流转",
+      "pct": 3.6703,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300889",
+      "name": "无人机",
+      "pct": 9.0178,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300890",
+      "name": "高端装备",
+      "pct": 8.4128,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300891",
+      "name": "三胎概念",
+      "pct": 5.2547,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300917",
+      "name": "语音技术",
+      "pct": 9.9429,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300920",
+      "name": "智能家居",
+      "pct": 8.1099,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300923",
+      "name": "生态农业",
+      "pct": 3.8312,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300925",
+      "name": "土壤修复",
+      "pct": 6.0636,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300926",
+      "name": "超级电容",
+      "pct": 8.0317,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300931",
+      "name": "碳交易",
+      "pct": 5.4088,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300941",
+      "name": "工业母机",
+      "pct": 9.5628,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300973",
+      "name": "航运概念",
+      "pct": 3.3859,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "300983",
+      "name": "乳业",
+      "pct": 2.856,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301016",
+      "name": "传感器",
+      "pct": 10.0653,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301032",
+      "name": "净水概念",
+      "pct": 6.3676,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301050",
+      "name": "手机游戏",
+      "pct": 6.3382,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301079",
+      "name": "光伏概念",
+      "pct": 8.3946,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301085",
+      "name": "芯片概念",
+      "pct": 11.2534,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301096",
+      "name": "钠离子电池",
+      "pct": 7.5332,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301100",
+      "name": "足球概念",
+      "pct": 6.0148,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301104",
+      "name": "化肥",
+      "pct": 3.5378,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301107",
+      "name": "金属回收",
+      "pct": 6.7353,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301117",
+      "name": "可降解塑料",
+      "pct": 6.8401,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301121",
+      "name": "特斯拉概念",
+      "pct": 8.5759,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301123",
+      "name": "大豆",
+      "pct": 3.9131,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301128",
+      "name": "上海自贸区",
+      "pct": 7.542,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301135",
+      "name": "电子纸",
+      "pct": 9.8129,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301146",
+      "name": "基因测序",
+      "pct": 6.5734,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301154",
+      "name": "OLED",
+      "pct": 11.3098,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301166",
+      "name": "人脸识别",
+      "pct": 9.6524,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301171",
+      "name": "深圳国企改革",
+      "pct": 5.6762,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301174",
+      "name": "钒电池",
+      "pct": 6.0409,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301175",
+      "name": "智能穿戴",
+      "pct": 10.3291,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301179",
+      "name": "冷链物流",
+      "pct": 4.5446,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301209",
+      "name": "互联网金融",
+      "pct": 8.9158,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301223",
+      "name": "旅游概念",
+      "pct": 5.0836,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301227",
+      "name": "在线教育",
+      "pct": 7.9665,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301229",
+      "name": "天津自贸区",
+      "pct": 4.8575,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301236",
+      "name": "福建自贸区",
+      "pct": 7.2939,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301248",
+      "name": "两轮车",
+      "pct": 7.1008,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301252",
+      "name": "眼科医疗",
+      "pct": 6.3041,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301258",
+      "name": "机器视觉",
+      "pct": 10.6418,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301259",
+      "name": "百度概念",
+      "pct": 9.2179,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301270",
+      "name": "参股银行",
+      "pct": 4.7539,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301278",
+      "name": "小米概念",
+      "pct": 9.6939,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301279",
+      "name": "有机硅概念",
+      "pct": 8.3726,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301286",
+      "name": "无人驾驶",
+      "pct": 9.1953,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301292",
+      "name": "染料",
+      "pct": 7.726,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301306",
+      "name": "农机",
+      "pct": 6.9322,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301346",
+      "name": "民营医院",
+      "pct": 4.7212,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301362",
+      "name": "新型烟草(电子烟)",
+      "pct": 10.7225,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301365",
+      "name": "一带一路",
+      "pct": 6.4045,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301377",
+      "name": "信托概念",
+      "pct": 3.8845,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301402",
+      "name": "上海国企改革",
+      "pct": 4.6459,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301424",
+      "name": "核污染防治",
+      "pct": 8.2739,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301459",
+      "name": "华为概念",
+      "pct": 9.5119,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301470",
+      "name": "航空发动机",
+      "pct": 8.5326,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301471",
+      "name": "汽车电子",
+      "pct": 10.1697,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301477",
+      "name": "工业大麻",
+      "pct": 5.2242,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301491",
+      "name": "粤港澳大湾区",
+      "pct": 8.3041,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301494",
+      "name": "养老概念",
+      "pct": 6.11,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301496",
+      "name": "白酒概念",
+      "pct": 2.9577,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301497",
+      "name": "啤酒概念",
+      "pct": 3.58,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301505",
+      "name": "医疗器械概念",
+      "pct": 7.2323,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301511",
+      "name": "金属镍",
+      "pct": 6.9628,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301518",
+      "name": "高铁",
+      "pct": 7.3598,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301539",
+      "name": "职业教育",
+      "pct": 7.2857,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301541",
+      "name": "中韩自贸区",
+      "pct": 2.9912,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301543",
+      "name": "细胞免疫治疗",
+      "pct": 6.9381,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301546",
+      "name": "央企国企改革",
+      "pct": 4.9737,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301558",
+      "name": "阿里巴巴概念",
+      "pct": 9.4859,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301564",
+      "name": "跨境电商",
+      "pct": 6.5337,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301565",
+      "name": "医药电商",
+      "pct": 4.6296,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301572",
+      "name": "玉米",
+      "pct": 2.9655,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301576",
+      "name": "养鸡",
+      "pct": 2.6385,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301577",
+      "name": "金属铜",
+      "pct": 6.0404,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301582",
+      "name": "金属锌",
+      "pct": 6.4318,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301602",
+      "name": "赛马概念",
+      "pct": 4.4654,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301605",
+      "name": "体育产业",
+      "pct": 5.7513,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301623",
+      "name": "地下管网",
+      "pct": 5.7374,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301624",
+      "name": "PPP概念",
+      "pct": 5.2001,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301628",
+      "name": "互联网保险",
+      "pct": 9.1375,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301630",
+      "name": "广东自贸区",
+      "pct": 5.6203,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301632",
+      "name": "农村电商",
+      "pct": 3.2171,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301669",
+      "name": "供销社",
+      "pct": 4.2709,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301699",
+      "name": "虚拟现实",
+      "pct": 9.5289,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301713",
+      "name": "中船系",
+      "pct": 6.6167,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301780",
+      "name": "工业互联网",
+      "pct": 8.0295,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301786",
+      "name": "军民融合",
+      "pct": 8.1086,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301794",
+      "name": "青蒿素",
+      "pct": 3.1248,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301797",
+      "name": "智能物流",
+      "pct": 6.9806,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "301997",
+      "name": "数字货币",
+      "pct": 10.8702,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302010",
+      "name": "腾讯概念",
+      "pct": 9.2907,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302027",
+      "name": "电子竞技",
+      "pct": 7.104,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302034",
+      "name": "租售同权",
+      "pct": 5.1016,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302035",
+      "name": "人工智能",
+      "pct": 8.6883,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302045",
+      "name": "区块链",
+      "pct": 9.1154,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302046",
+      "name": "化债概念(AMC概念)",
+      "pct": 6.8496,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302131",
+      "name": "智能音箱",
+      "pct": 10.463,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302142",
+      "name": "网约车",
+      "pct": 7.1587,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302150",
+      "name": "蚂蚁集团概念",
+      "pct": 9.4867,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302166",
+      "name": "共享单车",
+      "pct": 6.0616,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302174",
+      "name": "金属钴",
+      "pct": 6.9239,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302182",
+      "name": "雄安新区",
+      "pct": 5.908,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "302674",
+      "name": "特色小镇",
+      "pct": 5.0304,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "304756",
+      "name": "无人零售",
+      "pct": 7.3134,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "305376",
+      "name": "丙烯酸",
+      "pct": 6.3338,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "305794",
+      "name": "装配式建筑",
+      "pct": 5.7378,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "306380",
+      "name": "储能",
+      "pct": 7.7926,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "306398",
+      "name": "自由贸易港",
+      "pct": 3.8539,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "306750",
+      "name": "超级品牌",
+      "pct": 2.014,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "306912",
+      "name": "宁德时代概念",
+      "pct": 8.9772,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307512",
+      "name": "石墨电极",
+      "pct": 5.7964,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307550",
+      "name": "冰雪产业",
+      "pct": 4.4116,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307822",
+      "name": "动力电池回收",
+      "pct": 6.7798,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307826",
+      "name": "水泥概念",
+      "pct": 4.018,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307904",
+      "name": "盐湖提锂",
+      "pct": 6.311,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307940",
+      "name": "存储芯片",
+      "pct": 13.6594,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "307954",
+      "name": "富士康概念",
+      "pct": 11.9857,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308002",
+      "name": "独角兽概念",
+      "pct": 7.9737,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308014",
+      "name": "创新药",
+      "pct": 5.9259,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308016",
+      "name": "农业种植",
+      "pct": 3.7998,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308172",
+      "name": "知识产权保护",
+      "pct": 6.9527,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308202",
+      "name": "环氧丙烷",
+      "pct": 5.9688,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308294",
+      "name": "固态电池",
+      "pct": 8.5352,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308300",
+      "name": "MCU芯片",
+      "pct": 11.3372,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308366",
+      "name": "抖音概念(字节概念)",
+      "pct": 8.9993,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308384",
+      "name": "消费电子概念",
+      "pct": 10.7805,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308428",
+      "name": "海南自贸区",
+      "pct": 4.5187,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308432",
+      "name": "长三角一体化",
+      "pct": 6.3344,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308438",
+      "name": "芬太尼",
+      "pct": 3.3785,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308467",
+      "name": "柔性屏(折叠屏)",
+      "pct": 10.3587,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308477",
+      "name": "电力物联网",
+      "pct": 8.9011,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308479",
+      "name": "数字孪生",
+      "pct": 8.9311,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308491",
+      "name": "氢能源",
+      "pct": 6.6965,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308507",
+      "name": "华为汽车",
+      "pct": 8.4826,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308517",
+      "name": "人造肉",
+      "pct": 4.9476,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308525",
+      "name": "数字乡村",
+      "pct": 8.9141,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308527",
+      "name": "华为海思概念股",
+      "pct": 11.8845,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308531",
+      "name": "国产操作系统",
+      "pct": 10.0369,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308535",
+      "name": "脑机接口",
+      "pct": 8.6304,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308537",
+      "name": "动物疫苗",
+      "pct": 4.9434,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308547",
+      "name": "黑龙江自贸区",
+      "pct": 4.5272,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308555",
+      "name": "ETC",
+      "pct": 8.8133,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308560",
+      "name": "烟草",
+      "pct": 7.8621,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308566",
+      "name": "垃圾分类",
+      "pct": 5.8759,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308572",
+      "name": "仿制药一致性评价",
+      "pct": 4.6552,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308582",
+      "name": "光刻胶",
+      "pct": 11.8218,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308588",
+      "name": "宠物经济",
+      "pct": 5.7866,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308606",
+      "name": "智慧政务",
+      "pct": 10.1177,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308612",
+      "name": "无线耳机",
+      "pct": 10.041,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308614",
+      "name": "阿尔茨海默概念",
+      "pct": 6.4079,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308624",
+      "name": "云游戏",
+      "pct": 9.323,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308628",
+      "name": "MiniLED",
+      "pct": 10.8495,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308630",
+      "name": "网红经济",
+      "pct": 4.7218,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308634",
+      "name": "云办公",
+      "pct": 10.0086,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308636",
+      "name": "消毒剂",
+      "pct": 4.8332,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308642",
+      "name": "数据中心(AIDC)",
+      "pct": 9.5969,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308657",
+      "name": "免税店",
+      "pct": 2.7143,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308659",
+      "name": "快手概念",
+      "pct": 8.7955,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308690",
+      "name": "中芯国际概念",
+      "pct": 13.9058,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308694",
+      "name": "汽车拆解概念",
+      "pct": 5.931,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308696",
+      "name": "代糖概念",
+      "pct": 4.6879,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308700",
+      "name": "第三代半导体",
+      "pct": 12.0373,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308708",
+      "name": "辅助生殖",
+      "pct": 6.4111,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308709",
+      "name": "拼多多概念",
+      "pct": 7.4826,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308712",
+      "name": "医美概念",
+      "pct": 5.8202,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308716",
+      "name": "煤炭概念",
+      "pct": 2.7917,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308717",
+      "name": "物业管理",
+      "pct": 5.2948,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308725",
+      "name": "汽车芯片",
+      "pct": 12.0679,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308728",
+      "name": "碳中和",
+      "pct": 6.3698,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308731",
+      "name": "鸿蒙概念",
+      "pct": 9.9896,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308732",
+      "name": "共同富裕示范区",
+      "pct": 6.6195,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308733",
+      "name": "牙科医疗",
+      "pct": 7.3296,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308740",
+      "name": "专精特新",
+      "pct": 10.0951,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308748",
+      "name": "NFT概念",
+      "pct": 6.3979,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308752",
+      "name": "元宇宙",
+      "pct": 8.4757,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308753",
+      "name": "抽水蓄能",
+      "pct": 5.1801,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308760",
+      "name": "绿色电力",
+      "pct": 5.2277,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308761",
+      "name": "虚拟电厂",
+      "pct": 7.248,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308774",
+      "name": "培育钻石",
+      "pct": 9.7085,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308775",
+      "name": "换电概念",
+      "pct": 7.5499,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308791",
+      "name": "WiFi 6",
+      "pct": 11.2791,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308794",
+      "name": "虚拟数字人",
+      "pct": 8.1044,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308801",
+      "name": "数据安全",
+      "pct": 10.5981,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308803",
+      "name": "EDR概念",
+      "pct": 9.9817,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308805",
+      "name": "汽车热管理",
+      "pct": 8.7711,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308806",
+      "name": "高压快充",
+      "pct": 8.9418,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308810",
+      "name": "柔性直流输电",
+      "pct": 7.5886,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308814",
+      "name": "预制菜",
+      "pct": 2.4789,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308818",
+      "name": "幽门螺杆菌概念",
+      "pct": 5.2294,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308822",
+      "name": "重组蛋白",
+      "pct": 6.9783,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308828",
+      "name": "东数西算(算力)",
+      "pct": 10.3432,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308829",
+      "name": "硅能源",
+      "pct": 7.1975,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308832",
+      "name": "PCB概念",
+      "pct": 11.1544,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308834",
+      "name": "民爆概念",
+      "pct": 5.8902,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308841",
+      "name": "智慧灯杆",
+      "pct": 9.2388,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308850",
+      "name": "俄乌冲突概念",
+      "pct": 4.969,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308854",
+      "name": "中俄贸易概念",
+      "pct": 6.1423,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308862",
+      "name": "托育服务",
+      "pct": 4.6699,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308864",
+      "name": "金属铅",
+      "pct": 6.5913,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308869",
+      "name": "电子身份证",
+      "pct": 10.5271,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308870",
+      "name": "数字经济",
+      "pct": 7.8901,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308874",
+      "name": "国资云",
+      "pct": 7.5306,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308883",
+      "name": "华为鲲鹏",
+      "pct": 11.3011,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308885",
+      "name": "家庭医生",
+      "pct": 6.1288,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308887",
+      "name": "华为欧拉",
+      "pct": 13.2476,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308893",
+      "name": "毛发医疗",
+      "pct": 4.664,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308901",
+      "name": "统一大市场",
+      "pct": 4.396,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308915",
+      "name": "肝炎概念",
+      "pct": 5.2226,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308926",
+      "name": "露营经济",
+      "pct": 6.3904,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308941",
+      "name": "猴痘概念",
+      "pct": 5.8314,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308956",
+      "name": "粮食概念",
+      "pct": 3.4044,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308969",
+      "name": "超超临界发电",
+      "pct": 4.2037,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308972",
+      "name": "比亚迪概念",
+      "pct": 9.2076,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308977",
+      "name": "F5G概念",
+      "pct": 10.9805,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308984",
+      "name": "一体化压铸",
+      "pct": 7.3966,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308989",
+      "name": "生物质能发电",
+      "pct": 4.5887,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308991",
+      "name": "钙钛矿电池",
+      "pct": 9.0561,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "308992",
+      "name": "TOPCON电池",
+      "pct": 8.8639,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309000",
+      "name": "减速器",
+      "pct": 8.9313,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309004",
+      "name": "先进封装",
+      "pct": 12.9857,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309007",
+      "name": "空气能热泵",
+      "pct": 6.3841,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309020",
+      "name": "信创",
+      "pct": 11.0988,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309023",
+      "name": "高压氧舱",
+      "pct": 5.2912,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309030",
+      "name": "PET铜箔",
+      "pct": 10.6781,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309034",
+      "name": "国企改革",
+      "pct": 5.0285,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309037",
+      "name": "数据确权",
+      "pct": 9.2463,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309040",
+      "name": "POE胶膜",
+      "pct": 5.7163,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309042",
+      "name": "血氧仪",
+      "pct": 8.1028,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309045",
+      "name": "成飞概念",
+      "pct": 8.8968,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309049",
+      "name": "共封装光学(CPO)",
+      "pct": 12.4292,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309050",
+      "name": "数字水印",
+      "pct": 10.0344,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309051",
+      "name": "毫米波雷达",
+      "pct": 9.5442,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309055",
+      "name": "6G概念",
+      "pct": 9.969,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309056",
+      "name": "超导概念",
+      "pct": 7.4333,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309058",
+      "name": "ERP概念",
+      "pct": 9.9545,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309060",
+      "name": "数据要素",
+      "pct": 9.1535,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309061",
+      "name": "液冷服务器",
+      "pct": 10.3637,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309065",
+      "name": "英伟达概念",
+      "pct": 11.7521,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309066",
+      "name": "空间计算",
+      "pct": 9.8338,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309068",
+      "name": "算力租赁",
+      "pct": 10.4776,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309081",
+      "name": "减肥药",
+      "pct": 6.9926,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309084",
+      "name": "BC电池",
+      "pct": 9.5957,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309085",
+      "name": "光刻机",
+      "pct": 14.2929,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309086",
+      "name": "星闪概念",
+      "pct": 10.6553,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309089",
+      "name": "新型工业化",
+      "pct": 9.4209,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309090",
+      "name": "华为昇腾",
+      "pct": 12.6634,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309092",
+      "name": "智能座舱",
+      "pct": 10.0808,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309093",
+      "name": "短剧游戏",
+      "pct": 6.3403,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309094",
+      "name": "长安汽车概念",
+      "pct": 8.1532,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309104",
+      "name": "多模态AI",
+      "pct": 9.6299,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309105",
+      "name": "PEEK材料",
+      "pct": 8.5079,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309106",
+      "name": "小米汽车",
+      "pct": 8.4416,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309108",
+      "name": "可控核聚变",
+      "pct": 7.7704,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309113",
+      "name": "飞行汽车(eVTOL)",
+      "pct": 8.6109,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309115",
+      "name": "低空经济",
+      "pct": 8.4207,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309118",
+      "name": "AI视频",
+      "pct": 8.0706,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309119",
+      "name": "人形机器人",
+      "pct": 9.9277,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309120",
+      "name": "AI手机",
+      "pct": 10.9823,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309121",
+      "name": "AI PC",
+      "pct": 11.1634,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309125",
+      "name": "铜缆高速连接",
+      "pct": 10.724,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309126",
+      "name": "AI语料",
+      "pct": 8.9138,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309128",
+      "name": "军工信息化",
+      "pct": 9.3814,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309129",
+      "name": "合成生物",
+      "pct": 6.085,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309130",
+      "name": "商业航天",
+      "pct": 9.1564,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309134",
+      "name": "财税数字化",
+      "pct": 11.6349,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309135",
+      "name": "维生素",
+      "pct": 4.5283,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309151",
+      "name": "光纤概念",
+      "pct": 11.3257,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309152",
+      "name": "AI眼镜",
+      "pct": 10.6524,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309154",
+      "name": "西部大开发",
+      "pct": 6.0171,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309155",
+      "name": "房屋检测",
+      "pct": 6.7715,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309164",
+      "name": "智谱AI",
+      "pct": 10.9374,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309167",
+      "name": "华为手机",
+      "pct": 10.3167,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309169",
+      "name": "华为数字能源",
+      "pct": 8.8975,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309170",
+      "name": "华为盘古",
+      "pct": 11.9589,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309174",
+      "name": "IP经济(谷子经济)",
+      "pct": 5.4015,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309182",
+      "name": "小红书概念",
+      "pct": 8.9713,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309183",
+      "name": "AI智能体",
+      "pct": 8.9289,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309184",
+      "name": "DeepSeek概念",
+      "pct": 8.369,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309185",
+      "name": "兵装重组概念",
+      "pct": 6.2452,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309261",
+      "name": "雅下水电概念",
+      "pct": 5.7253,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309264",
+      "name": "AI应用",
+      "pct": 8.8649,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309268",
+      "name": "玻璃基板",
+      "pct": 11.9288,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    },
+    {
+      "code": "309269",
+      "name": "MLCC概念",
+      "pct": 10.9033,
+      "source": "同花顺概念指数日线",
+      "status": "ok"
+    }
+  ],
+  "mail_delivery": "legacy_unknown",
+  "concept_universe_count": 354
 }

@@ -41,6 +41,11 @@ th,td{text-align:left;border-bottom:1px solid #d8e2e1;padding:6px;overflow-wrap:
 </style></head><body><main>""" + "\n".join(parts) + "</main></body></html>\n"
 
 
+def configured():
+    return all(os.environ.get(k, "").strip() for k in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS")) and any(
+        addr.strip() for addr in os.environ.get("MAIL_TO", "").split(","))
+
+
 def send(day, plain, rich):
     keys = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_TO")
     host, port, user, password, to = (os.environ.get(k, "") for k in keys)
@@ -61,3 +66,19 @@ def send(day, plain, rich):
         if refused:
             raise RuntimeError(f"{len(refused)} 个收件人被 SMTP 服务器拒收")
     logging.info("邮件已提交至 SMTP 服务器")
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    from datetime import date
+    from pathlib import Path
+
+    target = date.fromisoformat(sys.argv[1])
+    snapshot = json.loads(Path(f"data/daily/{target}.json").read_text(encoding="utf-8"))
+    if snapshot.get("mail_delivery") != "reserved" or snapshot["date"] != str(target):
+        raise SystemExit("邮件尚未预留")
+    try:
+        send(snapshot, Path("output/mail.txt").read_text(encoding="utf-8"), Path("output/mail.html").read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise SystemExit(f"邮件投递未确认（{type(exc).__name__}），请核查 SMTP 日志") from None

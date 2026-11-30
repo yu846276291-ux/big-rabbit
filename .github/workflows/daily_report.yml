@@ -2,52 +2,88 @@ name: A股收盘复盘
 on:
   schedule:
     - cron: '5 9 * * 1-5'
+    - cron: '37 9 * * 1-5'
+    - cron: '13 10 * * 1-5'
   workflow_dispatch:
     inputs:
       date:
-        description: '补跑日期 YYYYMMDD，留空使用北京时间当天'
+        description: '交易日期 YYYYMMDD，留空使用北京时间当天'
         required: false
         type: string
+      force:
+        description: '重新请求全部模块并保留已有有效数据'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: daily-report-${{ github.ref }}
+  group: daily-report-main
+  queue: max
   cancel-in-progress: false
 
 jobs:
   report:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
+    env:
+      TZ: Asia/Shanghai
     steps:
-      - uses: actions/checkout@v4
+      - name: 记录启动
+        run: |
+          echo "触发方式 $GITHUB_EVENT_NAME，作业启动 $(date '+%F %T')（北京时间）" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref_name }}
-      - uses: actions/setup-python@v5
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: 采集并生成报告
+      - name: 离线回归测试
+        run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT python -m unittest discover -s tests -v
+      - name: 采集与归档
         id: collect
         env:
           REPORT_DATE: ${{ inputs.date }}
+          FORCE: ${{ inputs.force }}
+          MAIL_CONFIGURED: ${{ secrets.SMTP_HOST != '' && secrets.SMTP_PORT != '' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != '' && secrets.MAIL_TO != '' }}
+        run: |
+          git pull --ff-only origin main
+          args=(--defer-mail)
+          if [[ -n "$REPORT_DATE" ]]; then args+=(--date "$REPORT_DATE"); fi
+          if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
+          python src/main.py "${args[@]}"
+      - name: 发布有实际变化的归档
+        id: publish
+        if: steps.collect.outputs.published == 'true'
+        run: |
+          if [[ -z "$(git status --porcelain -- data/daily/ latest_report.md)" ]]; then
+            echo "归档和报告无内容变化，跳过提交" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git add -- data/daily/ latest_report.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新 A 股收盘复盘"
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "已推送 main $(git rev-parse --short HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 投递本次预留邮件
+        if: steps.publish.outputs.pushed == 'true' && steps.collect.outputs.mail_date != ''
+        env:
+          MAIL_DATE: ${{ steps.collect.outputs.mail_date }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-        shell: bash
+        run: python src/mailer.py "$MAIL_DATE"
+      - name: 作业结果
+        if: always()
+        env:
+          COLLECT: ${{ steps.collect.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          PUSHED: ${{ steps.publish.outputs.pushed }}
         run: |
-          args=()
-          if [[ -n "$REPORT_DATE" ]]; then args+=(--date "$REPORT_DATE"); fi
-          python src/main.py "${args[@]}"
-      - name: 提交收盘数据
-        if: ${{ !cancelled() && steps.collect.outputs.published == 'true' }}
-        shell: bash
-        run: |
-          if [[ -z "$(git status --porcelain -- data/daily/ latest_report.md)" ]]; then exit 0; fi
-          git add -- data/daily/ latest_report.md
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新 A 股收盘复盘"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "采集步骤 $COLLECT，发布步骤 $PUBLISH，本次推送 ${PUSHED:-false}，结束 $(date '+%F %T')（北京时间）" | tee -a "$GITHUB_STEP_SUMMARY"

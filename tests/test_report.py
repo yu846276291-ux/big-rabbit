@@ -37,10 +37,11 @@ def sample():
     quotes["跌停价"] = 9.0
     quotes.loc[[0, 4, 5], "涨停价"] = 10.0
     quotes.loc[1, "跌停价"] = 10.0
-    concepts = pd.DataFrame({"名称": ["伪昨日涨停A", "mScI中国", "壳ST股", "ＡＩ手机"], "涨跌幅": [99, 100, -100, 1]})
+    concepts = [dict(code=str(i), name=name, pct=pct, status="ok", source="测试概念")
+                for i, (name, pct) in enumerate(zip(["伪昨日涨停A", "mScI中国", "壳ST股", "ＡＩ手机"], [99, 100, -100, 1]))]
     return {"quotes": quotes, "source": "测试快照", "up": up, "prior": quotes,
             "members": pd.Series("电子", index=up["代码"]), "industries": pd.Series({"电子": 2.0}),
-            "concepts": (concepts, "测试概念", [])}
+            "concepts": concepts}
 
 
 class ReportTests(unittest.TestCase):
@@ -63,6 +64,8 @@ class ReportTests(unittest.TestCase):
         for n in range(1, 12):
             d = deepcopy(day)
             d["date"] = f"2026-11-{n:02}"
+            d["schema_version"] = 1
+            d.pop("industry_rows")
             history.append(d)
         history[-2]["concept_missing"] = ["缺项"]
         history[-3]["industry"] = None
@@ -74,8 +77,7 @@ class ReportTests(unittest.TestCase):
         raw["quotes"] = raw["quotes"].drop(columns=["涨停价", "跌停价"])
         degraded = p.build_snapshot(DAY, raw)
         self.assertIn("今日接口暂缺", p.markdown(p.report([degraded], 1, "测试")))
-        p.preserve_available(degraded, day)
-        self.assertEqual(degraded, day)
+        self.assertEqual(p.build_snapshot(DAY, raw, day), day)
 
     def test_backfill_dry_run_and_weekend(self):
         dates = [date(2026, 11, n) for n in (23, 24, 25, 26, 30)]

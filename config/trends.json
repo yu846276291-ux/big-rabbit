@@ -1,0 +1,10 @@
+{
+  "weights": {"return3": 35, "return5": 25, "attention": 25, "frequency": 15},
+  "strong_rank": 8,
+  "weak_rank": 24,
+  "min_direction_days": 3,
+  "attention_tolerance_pp": 0.05,
+  "rebound_prior_pct": -3.0,
+  "rebound_today_pct": 1.0,
+  "new_today_pct": 1.0
+}
