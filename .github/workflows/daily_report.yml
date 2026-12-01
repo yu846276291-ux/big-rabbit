@@ -44,6 +44,14 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - name: 离线回归测试
         run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT python -m unittest discover -s tests -v
+      - name: 打印采集触发信息
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          printf 'github.event_name=%s\n' "$EVENT_NAME"
+          printf 'github.event.schedule=%s\n' "${EVENT_SCHEDULE:-（无）}"
+          date '+北京时间=%F %T %z'
       - name: 采集与归档
         id: collect
         env:
