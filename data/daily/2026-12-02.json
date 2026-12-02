@@ -600,15 +600,8 @@
     ]
   },
   "concept_source": "同花顺概念指数相邻交易日收盘价",
-  "concept_count": 348,
-  "concept_missing": [
-    "举牌",
-    "水利",
-    "汽车电子",
-    "网络安全",
-    "芯片概念",
-    "超级品牌"
-  ],
+  "concept_count": 354,
+  "concept_missing": [],
   "concept_universe_count": 354,
   "concept_directory_verified": true,
   "concept_rows": [
@@ -945,10 +938,12 @@
     {
       "code": "300269",
       "name": "举牌",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "HTTP 502",
-      "close_check": "pending"
+      "pct": 0.8494,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 2914.761,
+      "previous_close": 2890.211
     },
     {
       "code": "300277",
@@ -993,10 +988,12 @@
     {
       "code": "300345",
       "name": "水利",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 1.5348,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 2064.834,
+      "previous_close": 2033.621
     },
     {
       "code": "300351",
@@ -1171,10 +1168,12 @@
     {
       "code": "300756",
       "name": "网络安全",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 4.865,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 5016.302,
+      "previous_close": 4783.583
     },
     {
       "code": "300786",
@@ -1469,10 +1468,12 @@
     {
       "code": "301085",
       "name": "芯片概念",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 2.6451,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 4162.924,
+      "previous_close": 4055.648
     },
     {
       "code": "301096",
@@ -1867,10 +1868,12 @@
     {
       "code": "301471",
       "name": "汽车电子",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 2.1593,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 4856.388,
+      "previous_close": 4753.739
     },
     {
       "code": "301477",
@@ -2395,10 +2398,12 @@
     {
       "code": "306750",
       "name": "超级品牌",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.4249,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1402.438,
+      "previous_close": 1396.504
     },
     {
       "code": "306912",
