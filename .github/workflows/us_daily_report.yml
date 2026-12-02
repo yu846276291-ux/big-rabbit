@@ -1,0 +1,76 @@
+name: 美股收盘复盘
+on:
+  schedule:
+    - cron: '15 22 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 美东交易日 YYYYMMDD，留空取美东当天
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: us-daily-report-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-us.txt
+      - run: python -m pip install -r requirements-us.txt
+      - run: python -m unittest discover -s tests -p 'test_us_report.py' -v
+      - name: 打印美股采集触发信息
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          printf 'github.event_name=%s\ngithub.event.schedule=%s\n' "$EVENT_NAME" "${EVENT_SCHEDULE:-（无）}"
+          TZ=America/New_York date '+美东时间=%F %T %z'
+          TZ=Asia/Shanghai date '+北京时间=%F %T %z'
+      - name: 美股采集与归档
+        id: collect
+        env:
+          US_DATE: ${{ inputs.date }}
+          US_MAIL_CONFIGURED: ${{ secrets.SMTP_HOST != '' && secrets.SMTP_PORT != '' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != '' && secrets.MAIL_TO != '' }}
+        run: |
+          args=(--defer-mail)
+          if [[ -n "$US_DATE" ]]; then args+=(--date "$US_DATE"); fi
+          python src_us/main.py "${args[@]}"
+      - name: 提交美股归档
+        id: publish
+        run: |
+          if [[ -z "$(git status --porcelain -- data/us_daily/ us_latest_report.md)" ]]; then exit 0; fi
+          git add -- data/us_daily/ us_latest_report.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新美股收盘复盘"
+          for attempt in 1 2 3; do
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          exit 1
+      - name: 发送已发布的美股报告
+        if: steps.publish.outputs.pushed == 'true' && steps.collect.outputs.mail_date != ''
+        env:
+          US_MAIL_DATE: ${{ steps.collect.outputs.mail_date }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python -m src_us.mailer

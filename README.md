@@ -124,3 +124,33 @@ python -m unittest discover -s tests -v
 ## big-rabbit
 
 very big
+
+## 美股每日收盘复盘
+
+[最新美股报告](us_latest_report.md) · [美股每日归档](data/us_daily/) · [独立工作流](.github/workflows/us_daily_report.yml)
+
+美股程序使用 Python 3.12。可在仓库根目录建立独立环境并生成预览。
+
+```bash
+python3.12 -m venv output/us-venv
+source output/us-venv/bin/activate
+python -m pip install -r requirements-us.txt
+python src_us/main.py --dry-run --date 20261201
+python -m unittest discover -s tests -p 'test_us_report.py' -v
+```
+
+Windows PowerShell 可直接使用 `output\us-venv\Scripts\python.exe`。Windows 默认选用 yfinance 的 requests 后端；如需使用 curl 后端，可显式设置 `YF_DISABLE_CURL_CFFI=0`。Ubuntu 使用 yfinance 默认后端。
+
+**日期与产物。** 省略 `--date` 时使用美东当日。程序根据 NYSE 日历读取实际收盘时刻，常规市在 16:20 ET、半日市在 13:20 ET 后才采集。休市或尚未到结算时间会正常退出。`--dry-run` 写入 `data/us_daily/YYYY-MM-DD.json`、`us_latest_report.md` 及 `output/us_preview.html`。补跑较早交易日会重算最新归档日的 Markdown，HTML 预览以选定交易日为准。
+
+**成分与行情。** 标普 500 使用含 GICS Sector 的成分表，纳指 100 使用 Nasdaq 官方成分接口。两者按 Yahoo 代码去重；如 `BRK.B` 转为 `BRK-B`。纳指独有证券的行业从 iShares XQQ 的股票持仓关联，基金持仓仅用于查行业。成分来源失败时仅对该指数启用本地快照。快照记录采集日期、来源及每只证券所属指数；历史补跑采用采集时可查成分，可能与历史当日成分有差异。[标普成分表](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) · [Nasdaq 成分接口](https://api.nasdaq.com/api/quote/list-type/nasdaq100) · [XQQ 持仓](https://www.blackrock.com/ca/investors/en/products/239698/ishares-nasdaq-100-index-etf-cadhedged-fund)
+
+| 指标 | 计算口径 |
+| --- | --- |
+| 报价与收益 | 约 36 个自然日日线，每批最多 80 个代码。yfinance 显式指定 `auto_adjust=False`，读取 `Ticker / Price` 列中的 `Close` 和 `Volume`。收益按目标日与第 1、5、10 个前序 NYSE 交易日的收盘比值计算，属于价格收益。 |
+| 成交额与 RVOL | 日收盘价 × 当日成交量 ÷ 1 亿，以亿美元展示。量比的分母为不含当天的前 20 个交易日均量，所需样本不足时标为暂缺。 |
+| 市场宽度与宏观 | 宽度差为 RSP 减 SPY 的日涨跌幅，单位为百分点。VIX 和美元指数显示点位及日涨跌幅。Yahoo 的 `^TNX` 直接返回收益率百分数，日变动为两日数值之差 × 100 bp。现场样本为 2026-11-30 的 4.923% 和 12-01 的 5.054%，日变动 +13.10 bp。 |
+| 板块持续性 | 按最近 5/10 个已归档交易日统计行业前四与后四的出现次数，至少两次才列出。同期 ETF 累计涨跌幅直接由行情窗口计算，归档数量与行情窗口长度分别展示。 |
+| 缺失处理 | 批量请求后仅重试缺失代码，最多补试三次。核心 ETF 缺失或成分行情全部失败时以非零退出。个别成分无报价时记录代码和覆盖数。单个宏观指标缺失显示「今日接口暂缺」。 |
+
+**Actions 与邮件。** 工作流「美股收盘复盘」的备用 cron 为 `15 22 * * 1-5`，美东冬令时 17:15、夏令时 18:15。网页和外部 API 均可用 `workflow_dispatch`，可选输入 `date`。采集前打印触发事件、cron 表达式、美东和北京时间。工作流使用独立并发组，仅提交美股归档及报告，先 rebase 远程分支再推送。共用同名 Secrets：`SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`MAIL_TO`；多个收件人用英文逗号分隔。配置齐全时预留当日邮件并在推送成功后通过 SMTP SSL 投递。若服务器已接收但客户端未收到确认，需核对 SMTP 日志，自动补跑沿用归档中的预留标记。
