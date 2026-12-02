@@ -1,0 +1,357 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "universe_sources": {
+    "sp500": "在线 2026-12-02",
+    "ndx100": "在线 2026-12-02"
+  },
+  "universe_size": 518,
+  "stock_count": 515,
+  "stock_missing": [
+    "AES",
+    "SNDK",
+    "TECH"
+  ],
+  "benchmarks": [
+    {
+      "symbol": "SPY",
+      "name": "标普500",
+      "close": 738.859985,
+      "amount": 249.54,
+      "pct1": -0.025709,
+      "pct5": 2.793616,
+      "pct10": 0.87652,
+      "rvol": 0.53
+    },
+    {
+      "symbol": "QQQ",
+      "name": "纳斯达克100",
+      "close": 666.26001,
+      "amount": 236.99,
+      "pct1": -0.559693,
+      "pct5": 4.413107,
+      "pct10": 1.417155,
+      "rvol": 0.58
+    },
+    {
+      "symbol": "DIA",
+      "name": "道琼斯工业",
+      "close": 512.609985,
+      "amount": 9.27,
+      "pct1": 0.677583,
+      "pct5": 2.575338,
+      "pct10": 1.044724,
+      "rvol": 0.45
+    },
+    {
+      "symbol": "IWM",
+      "name": "罗素2000",
+      "close": 276.970001,
+      "amount": 49.35,
+      "pct1": 0.526282,
+      "pct5": 3.679713,
+      "pct10": 2.943696,
+      "rvol": 0.64
+    },
+    {
+      "symbol": "RSP",
+      "name": "标普500等权",
+      "close": 219.619995,
+      "amount": 14.51,
+      "pct1": 0.471201,
+      "pct5": 2.645349,
+      "pct10": 1.789025,
+      "rvol": 0.56
+    }
+  ],
+  "macro": {
+    "^VIX": {
+      "close": 18.379999,
+      "pct1": -4.569061
+    },
+    "^TNX": {
+      "close": 5.076,
+      "pct1": 0.435296,
+      "bp": 2.2
+    },
+    "DX-Y.NYB": {
+      "close": 104.848,
+      "pct1": 0.122229
+    }
+  },
+  "breadth_pp": 0.49691,
+  "sectors": [
+    {
+      "symbol": "XLV",
+      "name": "医疗健康",
+      "close": 183.839996,
+      "amount": 22.65,
+      "pct1": 1.687042,
+      "pct5": -0.476399,
+      "pct10": -0.755781,
+      "rvol": 0.94
+    },
+    {
+      "symbol": "XLU",
+      "name": "公用事业",
+      "close": 44.5,
+      "amount": 10.63,
+      "pct1": 1.38984,
+      "pct5": 2.534559,
+      "pct10": 2.487337,
+      "rvol": 0.98
+    },
+    {
+      "symbol": "XLP",
+      "name": "必选消费",
+      "close": 91.669998,
+      "amount": 16.51,
+      "pct1": 1.270439,
+      "pct5": -0.228558,
+      "pct10": 0.229608,
+      "rvol": 0.83
+    },
+    {
+      "symbol": "XLE",
+      "name": "能源",
+      "close": 63.639999,
+      "amount": 15.16,
+      "pct1": 0.871769,
+      "pct5": 5.277086,
+      "pct10": 0.441917,
+      "rvol": 0.67
+    },
+    {
+      "symbol": "XLF",
+      "name": "金融",
+      "close": 57.209999,
+      "amount": 14.39,
+      "pct1": 0.650948,
+      "pct5": 1.960432,
+      "pct10": 0.245312,
+      "rvol": 0.61
+    },
+    {
+      "symbol": "XLRE",
+      "name": "房地产",
+      "close": 43.790001,
+      "amount": 2.44,
+      "pct1": 0.528006,
+      "pct5": 0.759323,
+      "pct10": 0.458823,
+      "rvol": 0.71
+    },
+    {
+      "symbol": "XLI",
+      "name": "工业",
+      "close": 170.880005,
+      "amount": 9.86,
+      "pct1": 0.505823,
+      "pct5": 5.736034,
+      "pct10": 3.720792,
+      "rvol": 0.61
+    },
+    {
+      "symbol": "XLY",
+      "name": "可选消费",
+      "close": 121.360001,
+      "amount": 5.79,
+      "pct1": -0.041185,
+      "pct5": 3.092082,
+      "pct10": 3.637918,
+      "rvol": 0.48
+    },
+    {
+      "symbol": "XLB",
+      "name": "材料",
+      "close": 51.560001,
+      "amount": 4.69,
+      "pct1": -0.270792,
+      "pct5": 2.770587,
+      "pct10": 1.41621,
+      "rvol": 0.72
+    },
+    {
+      "symbol": "XLC",
+      "name": "通讯服务",
+      "close": 110.57,
+      "amount": 4.31,
+      "pct1": -0.288574,
+      "pct5": 5.859266,
+      "pct10": 5.044649,
+      "rvol": 0.51
+    },
+    {
+      "symbol": "XLK",
+      "name": "科技",
+      "close": 164.070007,
+      "amount": 21.02,
+      "pct1": -0.887994,
+      "pct5": 4.44332,
+      "pct10": 0.496149,
+      "rvol": 0.77
+    }
+  ],
+  "themes": [
+    {
+      "symbol": "XBI",
+      "name": "生物科技",
+      "close": 164.289993,
+      "amount": 11.9,
+      "pct1": 2.450731,
+      "pct5": 4.763414,
+      "pct10": 13.085073,
+      "rvol": 0.78
+    },
+    {
+      "symbol": "GLD",
+      "name": "黄金",
+      "close": 335.410004,
+      "amount": 26.1,
+      "pct1": 1.448796,
+      "pct5": 3.060375,
+      "pct10": -4.84283,
+      "rvol": 0.72
+    },
+    {
+      "symbol": "ARKK",
+      "name": "创新成长",
+      "close": 74.790001,
+      "amount": 2.38,
+      "pct1": 1.327738,
+      "pct5": 10.865701,
+      "pct10": 5.575953,
+      "rvol": 0.44
+    },
+    {
+      "symbol": "ITA",
+      "name": "国防军工",
+      "close": 72.709999,
+      "amount": 1.25,
+      "pct1": 0.804106,
+      "pct5": 6.738104,
+      "pct10": 4.468392,
+      "rvol": 0.74
+    },
+    {
+      "symbol": "IGV",
+      "name": "软件",
+      "close": 100.400002,
+      "amount": 6.12,
+      "pct1": 0.591127,
+      "pct5": 5.29628,
+      "pct10": 4.867353,
+      "rvol": 0.65
+    },
+    {
+      "symbol": "URA",
+      "name": "核电铀矿",
+      "close": 30.66,
+      "amount": 1.41,
+      "pct1": 0.55756,
+      "pct5": 11.086954,
+      "pct10": 2.063911,
+      "rvol": 0.87
+    },
+    {
+      "symbol": "KWEB",
+      "name": "中概互联",
+      "close": 21.75,
+      "amount": 3.11,
+      "pct1": 0.184251,
+      "pct5": 2.836881,
+      "pct10": -1.494565,
+      "rvol": 0.5
+    },
+    {
+      "symbol": "TLT",
+      "name": "长期美债",
+      "close": 79.800003,
+      "amount": 22.8,
+      "pct1": -0.100143,
+      "pct5": -2.073868,
+      "pct10": 0.314268,
+      "rvol": 0.7
+    },
+    {
+      "symbol": "IBIT",
+      "name": "比特币现货",
+      "close": 33.720001,
+      "amount": 9.35,
+      "pct1": -1.374663,
+      "pct5": -0.118475,
+      "pct10": -6.696177,
+      "rvol": 0.49
+    },
+    {
+      "symbol": "SMH",
+      "name": "半导体",
+      "close": 455.420013,
+      "amount": 39.42,
+      "pct1": -2.506795,
+      "pct5": 6.718222,
+      "pct10": -1.017169,
+      "rvol": 0.64
+    }
+  ],
+  "winners": [
+    {
+      "symbol": "MRNA",
+      "name": "Moderna",
+      "pct1": 5.927975,
+      "amount": 22.84,
+      "rvol": 0.85,
+      "sector": "Health Care"
+    },
+    {
+      "symbol": "HUM",
+      "name": "Humana",
+      "pct1": 5.25277,
+      "amount": 6.49,
+      "rvol": 0.8,
+      "sector": "Health Care"
+    },
+    {
+      "symbol": "CRL",
+      "name": "Charles River Laboratories",
+      "pct1": 5.147912,
+      "amount": 3.2,
+      "rvol": 0.95,
+      "sector": "Health Care"
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "ALAB",
+      "name": "Astera Labs, Inc. Common Stock",
+      "pct1": -8.302041,
+      "amount": 20.23,
+      "rvol": 1.66,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "F",
+      "name": "Ford Motor Company",
+      "pct1": -6.899346,
+      "amount": 10.1,
+      "rvol": 1.9,
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "symbol": "NTAP",
+      "name": "NetApp",
+      "pct1": -6.78202,
+      "amount": 6.34,
+      "rvol": 1.89,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "SWKS",
+      "name": "Skyworks Solutions",
+      "pct1": -8.358027,
+      "amount": 5.62,
+      "rvol": 1.71,
+      "sector": "Information Technology"
+    }
+  ]
+}
