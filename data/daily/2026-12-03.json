@@ -656,20 +656,8 @@
     ]
   },
   "concept_source": "同花顺概念指数相邻交易日收盘价",
-  "concept_count": 343,
-  "concept_missing": [
-    "AI语料",
-    "仿制药一致性评价",
-    "传感器",
-    "元宇宙",
-    "大飞机",
-    "比亚迪概念",
-    "氢能源",
-    "生态农业",
-    "移动支付",
-    "辅助生殖",
-    "风电"
-  ],
+  "concept_count": 354,
+  "concept_missing": [],
   "concept_universe_count": 354,
   "concept_directory_verified": true,
   "concept_rows": [
@@ -686,10 +674,12 @@
     {
       "code": "300013",
       "name": "大飞机",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.7745,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 3145.138,
+      "previous_close": 3120.965
     },
     {
       "code": "300018",
@@ -914,18 +904,22 @@
     {
       "code": "300188",
       "name": "移动支付",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 2.9255,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 2139.393,
+      "previous_close": 2078.585
     },
     {
       "code": "300200",
       "name": "风电",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.477,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1094.513,
+      "previous_close": 1089.317
     },
     {
       "code": "300220",
@@ -1420,10 +1414,12 @@
     {
       "code": "300923",
       "name": "生态农业",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.7745,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1396.466,
+      "previous_close": 1385.734
     },
     {
       "code": "300925",
@@ -1488,10 +1484,12 @@
     {
       "code": "301016",
       "name": "传感器",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.2087,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1398.49,
+      "previous_close": 1395.577
     },
     {
       "code": "301032",
@@ -2696,10 +2694,12 @@
     {
       "code": "308491",
       "name": "氢能源",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.8969,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 2271.353,
+      "previous_close": 2251.162
     },
     {
       "code": "308507",
@@ -2814,10 +2814,12 @@
     {
       "code": "308572",
       "name": "仿制药一致性评价",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.3253,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1434.307,
+      "previous_close": 1429.657
     },
     {
       "code": "308582",
@@ -2992,10 +2994,12 @@
     {
       "code": "308708",
       "name": "辅助生殖",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.3304,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1120.575,
+      "previous_close": 1116.885
     },
     {
       "code": "308709",
@@ -3110,10 +3114,12 @@
     {
       "code": "308752",
       "name": "元宇宙",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.0328,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1658.776,
+      "previous_close": 1658.232
     },
     {
       "code": "308753",
@@ -3488,10 +3494,12 @@
     {
       "code": "308972",
       "name": "比亚迪概念",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.4975,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1630.813,
+      "previous_close": 1622.74
     },
     {
       "code": "308977",
@@ -3966,10 +3974,12 @@
     {
       "code": "309126",
       "name": "AI语料",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.2562,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1121.313,
+      "previous_close": 1118.447
     },
     {
       "code": "309128",
