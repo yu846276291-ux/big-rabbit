@@ -2,7 +2,7 @@
 
 美股交易日期（美东）：2026-12-04
 
-生成时间（北京时间）：2026-12-05 06:06:34
+生成时间（北京时间）：2026-12-05 11:39:01
 
 历史样本数：已积累 6 个交易日
 
@@ -12,11 +12,11 @@
 
 | 代码 | 名称 | 当日涨跌幅 % | 5日涨跌幅 % | 估算成交额（亿美元） |
 | --- | --- | --- | --- | --- |
-| SPY | 标普500 | -1.50 | -0.03 | 383.85 |
-| QQQ | 纳斯达克100 | -2.64 | 0.53 | 339.88 |
-| DIA | 道琼斯工业 | -0.81 | -0.01 | 9.11 |
-| IWM | 罗素2000 | -0.33 | 0.73 | 58.74 |
-| RSP | 标普500等权 | -0.07 | 0.64 | 24.75 |
+| SPY | 标普500 | -1.50 | -0.03 | 391.95 |
+| QQQ | 纳斯达克100 | -2.64 | 0.53 | 346.96 |
+| DIA | 道琼斯工业 | -0.81 | -0.01 | 9.24 |
+| IWM | 罗素2000 | -0.33 | 0.73 | 59.00 |
+| RSP | 标普500等权 | -0.07 | 0.64 | 25.09 |
 
 市场宽度差值（RSP − SPY）：1.43 个百分点。正值表示等权组合跑赢市值加权组合。
 
@@ -34,19 +34,19 @@
 
 | 代码 | 名称 | 当日涨跌幅 % | 5日涨跌幅 % | 估算成交额（亿美元） |
 | --- | --- | --- | --- | --- |
-| XLV | 医疗健康 | 1.57 | 0.64 | 20.13 |
-| XLRE | 房地产 | 1.07 | 0.50 | 2.33 |
-| XLP | 必选消费 | 1.00 | -0.06 | 13.79 |
-| XLB | 材料 | 0.75 | 0.84 | 6.14 |
+| XLV | 医疗健康 | 1.57 | 0.64 | 20.15 |
+| XLRE | 房地产 | 1.07 | 0.50 | 2.36 |
+| XLP | 必选消费 | 1.00 | -0.06 | 13.96 |
+| XLB | 材料 | 0.75 | 0.84 | 6.20 |
 
 ### 领跌 Top 4
 
 | 代码 | 名称 | 当日涨跌幅 % | 5日涨跌幅 % | 估算成交额（亿美元） |
 | --- | --- | --- | --- | --- |
-| XLK | 科技 | -3.76 | 0.41 | 22.38 |
-| XLI | 工业 | -0.96 | 3.07 | 14.89 |
-| XLY | 可选消费 | -0.68 | -0.02 | 7.87 |
-| XLC | 通讯服务 | -0.55 | 0.51 | 6.22 |
+| XLK | 科技 | -3.76 | 0.41 | 22.47 |
+| XLI | 工业 | -0.96 | 3.07 | 15.02 |
+| XLY | 可选消费 | -0.68 | -0.02 | 7.88 |
+| XLC | 通讯服务 | -0.55 | 0.51 | 6.25 |
 
 ## 主题与跨市场观察
 
@@ -54,16 +54,16 @@
 
 | 代码 | 名称 | 当日涨跌幅 % | 5日涨跌幅 % | 估算成交额（亿美元） |
 | --- | --- | --- | --- | --- |
-| GLD | 黄金 | 1.19 | 3.74 | 44.64 |
-| TLT | 长期美债 | 0.80 | -0.94 | 28.76 |
-| XBI | 生物科技 | -0.08 | 3.78 | 12.93 |
-| ITA | 国防军工 | -0.77 | 3.99 | 1.59 |
-| IGV | 软件 | -1.30 | 3.48 | 7.81 |
+| GLD | 黄金 | 1.19 | 3.74 | 45.90 |
+| TLT | 长期美债 | 0.80 | -0.94 | 28.80 |
+| XBI | 生物科技 | -0.08 | 3.78 | 12.94 |
+| ITA | 国防军工 | -0.77 | 3.99 | 1.60 |
+| IGV | 软件 | -1.30 | 3.48 | 7.82 |
 | KWEB | 中概互联 | -1.50 | -4.79 | 4.20 |
 | ARKK | 创新成长 | -3.51 | 3.58 | 2.92 |
-| URA | 核电铀矿 | -3.71 | 3.29 | 1.35 |
-| SMH | 半导体 | -6.05 | 0.17 | 46.65 |
-| IBIT | 比特币现货 | -7.15 | -18.64 | 41.13 |
+| URA | 核电铀矿 | -3.71 | 3.29 | 1.37 |
+| SMH | 半导体 | -6.05 | 0.17 | 47.95 |
+| IBIT | 比特币现货 | -7.15 | -18.64 | 43.92 |
 
 ## 成分股异动
 
@@ -75,7 +75,7 @@
 
 | 代码 | 名称 | 涨跌幅 % | 估算成交额（亿美元） | 20日量比 | GICS 行业 |
 | --- | --- | --- | --- | --- | --- |
-| FTNT | Fortinet | 8.31 | 16.96 | 1.75 | Information Technology |
+| FTNT | Fortinet | 8.31 | 17.42 | 1.80 | Information Technology |
 | AKAM | Akamai Technologies | 7.28 | 9.87 | 1.18 | Information Technology |
 | ULTA | Ulta Beauty | 5.88 | 7.57 | 2.34 | Consumer Discretionary |
 | F | Ford Motor Company | 5.83 | 9.17 | 1.55 | Consumer Discretionary |
@@ -85,16 +85,16 @@
 
 | 代码 | 名称 | 涨跌幅 % | 估算成交额（亿美元） | 20日量比 | GICS 行业 |
 | --- | --- | --- | --- | --- | --- |
-| NVDA | Nvidia | -7.81 | 464.95 | 0.88 | Information Technology |
-| AMD | Advanced Micro Devices | -8.01 | 155.33 | 0.77 | Information Technology |
-| AVGO | Broadcom | -7.82 | 86.11 | 0.84 | Information Technology |
-| INTC | Intel | -7.22 | 63.83 | 0.85 | Information Technology |
-| ORCL | Oracle Corporation | -9.44 | 54.61 | 1.85 | Information Technology |
-| MRVL | Marvell Technology | -5.91 | 43.33 | 0.86 | Information Technology |
-| MSTR | Strategy Inc Common Stock Class A | -9.24 | 40.37 | 2.33 | Information Technology |
-| BE | Bloom Energy | -5.14 | 32.74 | 0.78 | Industrials |
-| NBIS | Nebius Group N.V. Class A Ordinary Shares | -11.49 | 28.44 | 0.80 | Information Technology |
-| GEV | GE Vernova | -6.68 | 26.39 | 0.79 | Industrials |
+| NVDA | Nvidia | -7.81 | 474.55 | 0.90 | Information Technology |
+| AMD | Advanced Micro Devices | -8.01 | 155.97 | 0.77 | Information Technology |
+| AVGO | Broadcom | -7.82 | 89.45 | 0.87 | Information Technology |
+| INTC | Intel | -7.22 | 64.29 | 0.85 | Information Technology |
+| ORCL | Oracle Corporation | -9.44 | 55.11 | 1.87 | Information Technology |
+| MRVL | Marvell Technology | -5.91 | 44.01 | 0.87 | Information Technology |
+| MSTR | Strategy Inc Common Stock Class A | -9.24 | 41.19 | 2.38 | Information Technology |
+| BE | Bloom Energy | -5.14 | 32.91 | 0.79 | Industrials |
+| NBIS | Nebius Group N.V. Class A Ordinary Shares | -11.49 | 28.62 | 0.80 | Information Technology |
+| GEV | GE Vernova | -6.68 | 26.42 | 0.79 | Industrials |
 
 ## 近 5 日 / 10 日趋势
 
