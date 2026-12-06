@@ -1,0 +1,44 @@
+name: 美股 V2 验收
+on:
+  pull_request:
+    paths:
+      - 'config/us_*.json'
+      - 'src_us/**'
+      - 'tests/test_us*.py'
+      - 'requirements-us.txt'
+      - '.github/workflows/us_*.yml'
+      - 'data/us_daily/**'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-us.txt
+      - run: python -m pip install -r requirements.txt -r requirements-us.txt
+      - run: python -m unittest discover -s tests -v
+      - name: 最近归档日真实行情复核
+        run: |
+          python - <<'PY'
+          import logging, os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from datetime import date
+          from src_us.main import run
+          logging.basicConfig(level=logging.INFO)
+          day=date.fromisoformat(max(Path("data/us_daily").glob("*.json")).stem)
+          with TemporaryDirectory() as directory:
+              result=run(day, dry_run=True, root=Path(directory))
+              if not result or not result["stocks"] or not result["industry_chains"]:
+                  raise ValueError("缺少真实归档")
+              c=result["coverage"]
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+                  print(f"{day} · 实盘股价 {c['stocks']}/{c['expected']}，完整产业链 {c['chains_complete']}/{c['chains_expected']}",file=out)
+                  print(result["quality_checks"],file=out)
+          PY

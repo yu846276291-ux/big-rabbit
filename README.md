@@ -125,32 +125,65 @@ python -m unittest discover -s tests -v
 
 very big
 
-## 美股每日收盘复盘
+## 美股每日收盘复盘 V2
 
-[最新美股报告](us_latest_report.md) · [美股每日归档](data/us_daily/) · [独立工作流](.github/workflows/us_daily_report.yml)
+[最新美股报告](us_latest_report.md) · [逐日 JSON](data/us_daily/) · [每日工作流](.github/workflows/us_daily_report.yml) · [回补工作流](.github/workflows/us_backfill.yml) · [实盘验收记录](docs/us-v2-verification.md)
 
-美股程序使用 Python 3.12。可在仓库根目录建立独立环境并生成预览。
+### 安装与运行
+
+在仓库根目录使用 Python 3.12。Windows 可直接调用 `output\us-venv\Scripts\python.exe`；Windows 默认使用 yfinance 的 requests 后端，Ubuntu 使用其默认后端。
 
 ```bash
 python3.12 -m venv output/us-venv
 source output/us-venv/bin/activate
 python -m pip install -r requirements-us.txt
-python src_us/main.py --dry-run --date 20261201
-python -m unittest discover -s tests -p 'test_us_report.py' -v
+python src_us/main.py --dry-run --date 20261204
+python -m src_us.backfill                         # 最近 60 个已收盘交易日
+python -m src_us.backfill --start 20260911 --end 20261204
+python -m src_us.backfill --start 20261204 --end 20261204 --refresh
+python -m src_us.verify --date 20261204            # Nasdaq 独立行情对照，逐项报告差异
+python -m unittest discover -s tests -p 'test_us*.py' -v
 ```
 
-Windows PowerShell 可直接使用 `output\us-venv\Scripts\python.exe`。Windows 默认选用 yfinance 的 requests 后端；如需使用 curl 后端，可显式设置 `YF_DISABLE_CURL_CFFI=0`。Ubuntu 使用 yfinance 默认后端。
+省略日期时，日任务取美东今天。NYSE 实际收盘后留 20 分钟结算，包括提前收盘日。休市和结算前正常跳过。预览额外写入 `output/us_preview.html`。回补以交易日为单位原子写入，最多每 60 期共用一批日线及至少 20 个前置交易日。再次运行跳过已落盘的 V2 归档；需要复查部分缺失、供应商修订或变更分类时指定日期和 `--refresh`。重算历史后，根目录报告取最新归档日。行情整体覆盖低于配置阈值或核心指数/行业 ETF 缺价会报错；补跑若使既有 V2 有效观测变为缺失会保留原文件并报告日期。
 
-**日期与产物。** 省略 `--date` 时使用美东当日。程序根据 NYSE 日历读取实际收盘时刻，常规市在 16:20 ET、半日市在 13:20 ET 后才采集。休市或尚未到结算时间会正常退出。`--dry-run` 写入 `data/us_daily/YYYY-MM-DD.json`、`us_latest_report.md` 及 `output/us_preview.html`。补跑较早交易日会重算最新归档日的 Markdown，HTML 预览以选定交易日为准。
+### 数据流与配置
 
-**成分与行情。** 标普 500 使用含 GICS Sector 的成分表，纳指 100 使用 Nasdaq 官方成分接口。两者按 Yahoo 代码去重；如 `BRK.B` 转为 `BRK-B`。纳指独有证券的行业从 iShares XQQ 的股票持仓关联，基金持仓仅用于查行业。成分来源失败时仅对该指数启用本地快照。快照记录采集日期、来源及每只证券所属指数；历史补跑采用采集时可查成分，可能与历史当日成分有差异。[标普成分表](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) · [Nasdaq 成分接口](https://api.nasdaq.com/api/quote/list-type/nasdaq100) · [XQQ 持仓](https://www.blackrock.com/ca/investors/en/products/239698/ishares-nasdaq-100-index-etf-cadhedged-fund)
+1. `collector.py` 校验交易日，并分别读取标普 500 和纳指 100 成分。指数接口失败时按指数使用有日期的本地快照。纳指独有股票的行业可由 XQQ 持仓补充。[Nasdaq 成分](https://api.nasdaq.com/api/quote/list-type/nasdaq100) · [标普成分表](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies)
+2. `settings.py` 合并指数、自定义股票和 ETF 并按代码去重。配置可调整产业链的成员、核心股、比较组、主题 ETF 启用状态、评分权重和筛选阈值。新增股票可同步维护静态元数据，缺少名称时显示代码，未核实行业保留 null。[产业链配置](config/us_industry_chains.json) · [自定义证券资料及来源](config/us_custom_securities.json)
+3. Yahoo 日线使用 `auto_adjust=False` 的 Close 和 Volume。按 NYSE 日期对齐，Close 为拆并股调整后的价格，收益不含股息再投资。每日估算成交额为收盘价乘成交股数再除以 1 亿，单位亿美元。个股 RVOL20 为当日股数除以此前 20 个完整交易日平均股数。缺前价、停牌、零成交或新上市不填零。价格、收益和相对收益在 JSON 中最多保留 6 位小数。
+4. `analytics.py` 以每日有效成员的收益算术平均计算篮子日收益。多日收益取每日等权收益的复利。多日窗口、成交额比较及排名使用完整可比篮子。停牌或缺成员时仍展示当日有效部分、分母及缺失名单。各链有重叠，汇总股票只按代码计一次。核心股与扩展股在等权统计中权重一致。
+5. `snapshot.py` 输出宏观、行业/主题 ETF、股票、产业链、相对强弱及异动。黄金、WTI 展示连续期货报价；收益率曲线使用美国财政部同日 2 年和 10 年两个百分数之差乘 100，单位 bp。Yahoo 的 `^TNX` 本身就是收益率百分数。ETF 与基准之差用百分点表示。财政部与 NYSE 的假日或发布时间可能不同。[财政部 XML 口径](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed)
+6. `archive.py` 检查降质覆盖并原子保存。V2 保留原面板与 wins/losses 的兼容键 `winners`、`losers`。迁移的六个 V1 文件还在 `legacy_v1` 保留原始发布对象。最新报告、HTML 和邮件共享报告块。
 
-| 指标 | 计算口径 |
+| 归档字段 | 读取方式 |
 | --- | --- |
-| 报价与收益 | 约 36 个自然日日线，每批最多 80 个代码。yfinance 显式指定 `auto_adjust=False`，读取 `Ticker / Price` 列中的 `Close` 和 `Volume`。收益按目标日与第 1、5、10 个前序 NYSE 交易日的收盘比值计算，属于价格收益。 |
-| 成交额与 RVOL | 日收盘价 × 当日成交量 ÷ 1 亿，以亿美元展示。量比的分母为不含当天的前 20 个交易日均量，所需样本不足时标为暂缺。 |
-| 市场宽度与宏观 | 宽度差为 RSP 减 SPY 的日涨跌幅，单位为百分点。VIX 和美元指数显示点位及日涨跌幅。Yahoo 的 `^TNX` 直接返回收益率百分数，日变动为两日数值之差 × 100 bp。现场样本为 2026-11-30 的 4.923% 和 12-01 的 5.054%，日变动 +13.10 bp。 |
-| 板块持续性 | 按最近 5/10 个已归档交易日统计行业前四与后四的出现次数，至少两次才列出。同期 ETF 累计涨跌幅直接由行情窗口计算，归档数量与行情窗口长度分别展示。 |
-| 缺失处理 | 批量请求后仅重试缺失代码，最多补试三次。核心 ETF 缺失或成分行情全部失败时以非零退出。个别成分无报价时记录代码和覆盖数。单个宏观指标缺失显示「今日接口暂缺」。 |
+| `stocks` | 按 ticker 查单股，含报价日期、量额、1/3/5/10/20 日收益、超额、实际窗口样本和所属链。 |
+| `industry_chains` | 按 id 查篮子、样本、市场宽度、总体标准差、成员排名、周期收益及横截面排名、成交额变化、核心股代码与收益差、评分因子和状态。核心股全量行情按代码关联 `stocks`。 |
+| `coverage`、`quality_checks` | 分别显示报价覆盖、前收盘缺失、窗口不足、行业或宏观缺项。可取得当日价格且缺少前价的股票会计入报价覆盖，涨跌样本单独计算。 |
+| `alerts`、`comparisons`、`risk` | 保存完整异动清单、分组两两比较和宏观值。Markdown 压缩展示每类前十个股及产业链。 |
 
-**Actions 与邮件。** 工作流「美股收盘复盘」的备用 cron 为 `15 22 * * 1-5`，美东冬令时 17:15、夏令时 18:15。网页和外部 API 均可用 `workflow_dispatch`，可选输入 `date`。采集前打印触发事件、cron 表达式、美东和北京时间。工作流使用独立并发组，仅提交美股归档及报告，先 rebase 远程分支再推送。共用同名 Secrets：`SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`MAIL_TO`；多个收件人用英文逗号分隔。配置齐全时预留当日邮件并在推送成功后通过 SMTP SSL 投递。若服务器已接收但客户端未收到确认，需核对 SMTP 日志，自动补跑沿用归档中的预留标记。
+所有历史回补使用采集时取得的名单和配置，含成分股幸存者偏差。行业与主题组合有混合业务敞口。存储总篮子与 DRAM、NAND、HDD、企业系统四个子篮子分别统计。MU 同时参与两种介质；Neocloud 包含机房托管商；成熟电力包含综合运营商。VRT 归电力与散热基础设施；原 PSTG 使用现行代码 P，CyberArk 并购后由 PANW 覆盖，ABB 的非美主挂牌代码不加入美国交易所池。ETF 分类以跟踪范围为准，例如 QTUM 同时覆盖量子计算和机器学习，XSD 采用修正等权。[Everpure 代码公告](https://www.everpuredata.com/company/newsroom/press-releases/everpure-to-change-ticker-symbol.html) · [Palo Alto 并购公告](https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-cyberark-secure--ai-era) · [ABB 上市地及业务更新](https://www.abb.com/global/en/news/140154/update-on-divestment-of-abb-robotics) · [Cipher 业务披露](https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm) · [QTUM 持仓](https://www.defianceetfs.com/qtum-full-holdings/) · [XSD 产品说明](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-semiconductor-etf-xsd)
+
+### 评分、比较和异动
+
+3/5/10/20 日相对 QQQ 价格收益权重分别为 15/20/15/15，上涨占比 10、成交活跃度 10、核心股平均日收益 5、近 5 日前四/后四净频率 10。先按可用因子集合分组，每个因子在完整篮子组内以平均并列名次映射到 0–100，再按可用权重加权。组内少于两个篮子时无分数。缺因子的篮子标注暂定，跨组分数不能直接比较。整体量比采用固定可比篮子的当日成交额除以前 20 日成交额均值。频率输入为每日领涨记 +1、领跌记 −1、其他记 0 的五日均值，前后四边界含并列。
+
+状态规则依次判断，首个匹配者生效。下表数值为默认配置；符号 pp 表示百分点。
+
+| 状态 | 条件 |
+| --- | --- |
+| 高位分歧 | 此前 5 或 20 日涨幅 ≥10%，当日 ≤−3%，活跃度 ≥1.5 倍 |
+| 超跌反弹 | 此前 5 日 ≤−2%，当日 ≥2% |
+| 持续退潮 | 5 日与 10 日均跑输 QQQ，此前 5 日下跌，上涨家数占比 <50% |
+| 缩量调整 | 此前 5 日上涨、当天回落，活跃度 <0.9 倍 |
+| 趋势加速 | 3 日超额 ≥2 pp、5 日超额为正，当日 ≥2%，活跃度 ≥1 倍 |
+| 持续强势主线 | 5 日和 10 日超额均 ≥2 pp，上涨家数占比 ≥60% |
+| 新启动方向 | 当日 ≥2%，上涨家数占比 ≥60% |
+| 震荡或轮动 | 有足够数据，尚未满足上述条件 |
+
+状态与分数是未经回测的描述性指标。两链同窗相对 QQQ 的差与直接收益差代数相同；反转指今日与前一交易日的日强弱顺序对调，持平显示未定。成交额和量比描述参与规模。放量涨跌榜要求日涨跌幅达到 ±5%、成交额达到 3 亿美元且 RVOL20 ≥1.5；高成交额下跌榜另列是否放量。自定义股可统一调整成交额门槛。逆势榜默认取 SPY/QQQ 较弱者 ≤−1% 时，当天上涨且跑赢该基准 ≥3 pp 的标的。高位分歧按剔除当日的前 5/20 日涨幅判定。
+
+### 调度与维护
+
+每日工作流沿用 UTC 工作日 22:15，对应冬令时 17:15 ET、夏令时 18:15 ET。手动运行保留日期参数，历史区间使用独立的「美股历史回补」。两者共用每分支的并发队列，仅提交美股归档和最新报告，推送前拉取远端并 rebase。回补只发布完成的交易日。日任务从 Secrets 读取 `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`MAIL_TO`，保留提交成功后按日期发送一次的机制。PR 验收使用只读权限，在临时目录执行双市场测试和实盘采集。

@@ -6,7 +6,8 @@ import logging
 import os
 import re
 import time
-from datetime import timedelta
+from datetime import date, timedelta
+from xml.etree import ElementTree
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -35,6 +36,12 @@ SECTORS = {"XLK":"科技", "XLF":"金融", "XLV":"医疗健康", "XLE":"能源",
            "XLP":"必选消费", "XLU":"公用事业", "XLB":"材料", "XLRE":"房地产", "XLC":"通讯服务"}
 THEMES = {"SMH":"半导体", "IGV":"软件", "XBI":"生物科技", "ITA":"国防军工", "URA":"核电铀矿",
           "ARKK":"创新成长", "KWEB":"中概互联", "IBIT":"比特币现货", "GLD":"黄金", "TLT":"长期美债"}
+
+
+def configure_cache(root):
+    folder=(root/"output/us-yf-cache").resolve()
+    folder.mkdir(parents=True,exist_ok=True)
+    yf.set_tz_cache_location(str(folder))
 
 
 def sessions_for(day, now):
@@ -153,8 +160,33 @@ def split_batch(frame, tickers):
     return result
 
 
-def download(tickers, sessions):
-    result = {}
+def treasury(sessions):
+    # Both legs of the curve use the Treasury's same-day par yields, quoted in percent.
+    rows = {}
+    for month in sorted({d.strftime("%Y%m") for d in sessions}):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+               f"?data=daily_treasury_yield_curve&field_tdr_date_value_month={month}")
+        def read():
+            root = ElementTree.fromstring(get(url).content)
+            result = {}
+            for item in root.findall("{*}entry"):
+                d = date.fromisoformat(item.findtext(".//{*}NEW_DATE")[:10])
+                result[d] = [pd.to_numeric(item.findtext(".//{*}"+f), errors="coerce") for f in ("BC_2YEAR","BC_10YEAR")]
+            if not result:
+                raise ValueError("美债曲线空表")
+            return result
+        try:
+            rows.update(retry("美国财政部",read))
+        except (requests.RequestException, ValueError, TypeError, ElementTree.ParseError) as exc:
+            logging.warning("美国财政部 %s 暂缺 %s",month,type(exc).__name__)
+    rates=pd.DataFrame.from_dict(rows,orient="index",columns=["UST2","UST10"])
+    return {s:pd.DataFrame({"Close":rates[s],"Volume":float("nan")}) for s in rates if rates[s].notna().any()}
+
+
+def download(tickers, sessions, *, historical=False):
+    result = treasury(sessions) if {"UST2","UST10"}.intersection(tickers) else {}
+    tickers = [s for s in tickers if s not in ("UST2","UST10")]
+    history_only = {}
     day, prev = sessions[-1], sessions[-2]
     for i in range(0, len(tickers), 80):
         pending = list(tickers[i:i+80])
@@ -168,14 +200,21 @@ def download(tickers, sessions):
                 logging.warning("Yahoo 批次异常 %s", type(exc).__name__)
                 batch = {}
             for ticker, bars in batch.items():
+                if bars["Close"].notna().any():
+                    history_only[ticker] = bars
                 pair = bars.reindex([prev, day])
                 if pair["Close"].between(0, float("inf"), inclusive="neither").all() and (
                         ticker in MACRO or 0 < pair.iloc[-1]["Volume"] < float("inf")):
                     result[ticker] = bars
+            if historical:
+                result.update({s:history_only[s] for s in pending if s in history_only})
             pending = [ticker for ticker in pending if ticker not in result]
             if not pending:
                 break
             if attempt < 3:
                 time.sleep(2 ** (attempt + 1))
         logging.info("行情进度 %d/%d，本批缺 %d", min(i+80,len(tickers)), len(tickers), len(pending))
+    for ticker, bars in history_only.items():
+        if ticker not in result and day in bars.index and pd.notna(bars.at[day,"Close"]):
+            result[ticker]=bars
     return result

@@ -1,0 +1,699 @@
+{
+  "as_of": "2026-12-06",
+  "chains": [
+    {
+      "id": "chips",
+      "name": "AI芯片及计算",
+      "en": "AI compute silicon",
+      "parent": "半导体",
+      "description": "计算、加速器及定制芯片供应商",
+      "symbols": [
+        "NVDA",
+        "AMD",
+        "AVGO",
+        "INTC",
+        "MRVL",
+        "ARM",
+        "QCOM"
+      ],
+      "core": [
+        "NVDA",
+        "AMD"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "optics",
+      "name": "光模块及光器件",
+      "en": "Optical networking",
+      "parent": "光通信",
+      "description": "收发模块、相干传输设备及光器件制造服务",
+      "symbols": [
+        "COHR",
+        "LITE",
+        "AAOI",
+        "FN",
+        "CIEN"
+      ],
+      "core": [
+        "COHR",
+        "LITE",
+        "AAOI",
+        "FN"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "materials",
+      "name": "光纤及光学材料",
+      "en": "Optical materials and substrates",
+      "parent": "光通信",
+      "description": "光纤与化合物半导体衬底",
+      "symbols": [
+        "GLW",
+        "AXTI",
+        "COHR"
+      ],
+      "core": [
+        "GLW",
+        "AXTI"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "interconnect",
+      "name": "高速互联及网络设备",
+      "en": "High-speed interconnect",
+      "parent": "光通信",
+      "description": "高速连接、交换及信号处理芯片",
+      "symbols": [
+        "CRDO",
+        "ALAB",
+        "ANET",
+        "MRVL",
+        "AVGO"
+      ],
+      "core": [
+        "CRDO",
+        "ALAB"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "storage",
+      "name": "存储产业链",
+      "en": "Data storage",
+      "parent": "半导体",
+      "description": "跨介质与系统的去重总篮子",
+      "symbols": [
+        "MU",
+        "SNDK",
+        "WDC",
+        "STX",
+        "NTAP",
+        "P"
+      ],
+      "core": [
+        "MU",
+        "SNDK",
+        "WDC",
+        "STX"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "dram",
+      "name": "DRAM及综合存储",
+      "en": "DRAM",
+      "parent": "存储产业链",
+      "description": "MU 同时经营 DRAM 与 NAND，单股代理",
+      "symbols": [
+        "MU"
+      ],
+      "core": [
+        "MU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "nand",
+      "name": "NAND及闪存",
+      "en": "NAND flash",
+      "parent": "存储产业链",
+      "description": "闪存及固态存储",
+      "symbols": [
+        "SNDK",
+        "MU"
+      ],
+      "core": [
+        "SNDK",
+        "MU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "hdd",
+      "name": "机械硬盘",
+      "en": "Hard disk drives",
+      "parent": "存储产业链",
+      "description": "机械硬盘制造商",
+      "symbols": [
+        "WDC",
+        "STX"
+      ],
+      "core": [
+        "WDC",
+        "STX"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "systems",
+      "name": "企业存储系统",
+      "en": "Enterprise storage systems",
+      "parent": "存储产业链",
+      "description": "企业存储阵列与数据平台",
+      "symbols": [
+        "NTAP",
+        "P"
+      ],
+      "core": [
+        "NTAP",
+        "P"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "equipment",
+      "name": "半导体设备",
+      "en": "Semiconductor equipment",
+      "parent": "半导体",
+      "description": "制造、检测与测试设备和材料",
+      "symbols": [
+        "AMAT",
+        "LRCX",
+        "KLAC",
+        "ASML",
+        "TER",
+        "ENTG",
+        "ONTO",
+        "ACLS",
+        "CAMT"
+      ],
+      "core": [
+        "AMAT",
+        "ASML"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "fabs",
+      "name": "晶圆制造及先进封装",
+      "en": "Foundries and packaging",
+      "parent": "半导体",
+      "description": "晶圆代工、封装及测试，部分公司兼营设计",
+      "symbols": [
+        "TSM",
+        "GFS",
+        "INTC",
+        "AMKR",
+        "ASX"
+      ],
+      "core": [
+        "TSM",
+        "AMKR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "neocloud",
+      "name": "Neocloud及算力托管",
+      "en": "AI cloud and hosting",
+      "parent": "计算基础设施",
+      "description": "含GPU云及机房租赁商，部分仍经营比特币挖矿",
+      "symbols": [
+        "CRWV",
+        "NBIS",
+        "IREN",
+        "APLD",
+        "CIFR",
+        "WULF",
+        "HUT"
+      ],
+      "core": [
+        "CRWV",
+        "NBIS",
+        "IREN"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cloud",
+      "name": "云计算及大型资本开支方",
+      "en": "Hyperscalers",
+      "parent": "计算基础设施",
+      "description": "大型计算平台及数据中心投资方",
+      "symbols": [
+        "MSFT",
+        "GOOGL",
+        "AMZN",
+        "META",
+        "ORCL"
+      ],
+      "core": [
+        "MSFT",
+        "AMZN"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "servers",
+      "name": "AI服务器及硬件集成",
+      "en": "Server integration",
+      "parent": "计算基础设施",
+      "description": "服务器整机与系统集成",
+      "symbols": [
+        "DELL",
+        "HPE",
+        "SMCI"
+      ],
+      "core": [
+        "DELL",
+        "SMCI"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "power",
+      "name": "AI电力基础设施",
+      "en": "Data center power infrastructure",
+      "parent": "电力",
+      "description": "电源、配电、制冷及电力工程，业务也面向其他客户",
+      "symbols": [
+        "GEV",
+        "BE",
+        "PWR",
+        "ETN",
+        "VRT",
+        "HUBB",
+        "EME",
+        "POWL"
+      ],
+      "core": [
+        "GEV",
+        "VRT"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "utilities",
+      "name": "成熟核电及综合电力运营",
+      "en": "Power operators",
+      "parent": "电力",
+      "description": "CEG等核电敞口与多能源电力运营商观察篮子",
+      "symbols": [
+        "CEG",
+        "VST",
+        "TLN",
+        "NRG"
+      ],
+      "core": [
+        "CEG",
+        "NRG"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "uranium",
+      "name": "铀矿及核燃料",
+      "en": "Uranium and nuclear fuel",
+      "parent": "能源",
+      "description": "涵盖矿山、勘探、浓缩及燃料供应",
+      "symbols": [
+        "CCJ",
+        "UEC",
+        "UUUU",
+        "NXE",
+        "DNN",
+        "LEU"
+      ],
+      "core": [
+        "CCJ",
+        "LEU"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "smr",
+      "name": "小型反应堆及先进核能",
+      "en": "Advanced nuclear",
+      "parent": "能源",
+      "description": "反应堆开发商与核部件供应商，商业化阶段不同",
+      "symbols": [
+        "OKLO",
+        "SMR",
+        "NNE",
+        "BWXT"
+      ],
+      "core": [
+        "OKLO",
+        "SMR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "defense",
+      "name": "传统航空航天及国防",
+      "en": "Aerospace and defense",
+      "parent": "航空航天",
+      "description": "军机、舰船及军民用航空产品与发动机",
+      "symbols": [
+        "LMT",
+        "RTX",
+        "NOC",
+        "GD",
+        "GE",
+        "BA",
+        "LHX",
+        "HII"
+      ],
+      "core": [
+        "LMT",
+        "RTX"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "space",
+      "name": "商业航天及卫星通信",
+      "en": "Commercial space",
+      "parent": "航空航天",
+      "description": "发射、航天器、遥感与卫星运营",
+      "symbols": [
+        "RKLB",
+        "FLY",
+        "ASTS",
+        "RDW",
+        "LUNR",
+        "PL",
+        "IRDM"
+      ],
+      "core": [
+        "RKLB",
+        "ASTS"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "drones",
+      "name": "无人机及新型国防装备",
+      "en": "Uncrewed systems",
+      "parent": "航空航天",
+      "description": "无人平台及其系统供应商",
+      "symbols": [
+        "AVAV",
+        "KTOS",
+        "RCAT",
+        "ONDS"
+      ],
+      "core": [
+        "AVAV",
+        "KTOS"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cyber",
+      "name": "网络安全",
+      "en": "Cybersecurity",
+      "parent": "软件",
+      "description": "安全产品、身份管理与安全服务",
+      "symbols": [
+        "CRWD",
+        "PANW",
+        "FTNT",
+        "AKAM",
+        "ZS",
+        "OKTA",
+        "S",
+        "CHKP"
+      ],
+      "core": [
+        "FTNT",
+        "PANW"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "software",
+      "name": "企业软件及AI应用",
+      "en": "Enterprise software and applications",
+      "parent": "软件",
+      "description": "企业平台、分析与应用软件，含广告技术",
+      "symbols": [
+        "PLTR",
+        "NOW",
+        "CRM",
+        "SNOW",
+        "DDOG",
+        "ADBE",
+        "ACN",
+        "APP"
+      ],
+      "core": [
+        "PLTR",
+        "NOW"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "robots",
+      "name": "机器人及工业自动化",
+      "en": "Robotics and automation",
+      "parent": "工业",
+      "description": "工业、仓储与手术机器人，TSLA为扩展观察",
+      "symbols": [
+        "TSLA",
+        "SYM",
+        "TER",
+        "ROK",
+        "ISRG"
+      ],
+      "core": [
+        "SYM",
+        "ROK",
+        "ISRG"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "quantum",
+      "name": "量子计算",
+      "en": "Quantum computing",
+      "parent": "计算技术",
+      "description": "量子系统开发及综合技术平台",
+      "symbols": [
+        "IONQ",
+        "RGTI",
+        "QBTS",
+        "QUBT",
+        "IBM"
+      ],
+      "core": [
+        "IONQ",
+        "QBTS"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "crypto",
+      "name": "比特币及加密资产相关",
+      "en": "Crypto assets and miners",
+      "parent": "数字资产",
+      "description": "交易所、持币企业与矿企",
+      "symbols": [
+        "MSTR",
+        "COIN",
+        "MARA",
+        "RIOT",
+        "CLSK",
+        "IREN"
+      ],
+      "core": [
+        "COIN",
+        "MSTR"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "biopharma",
+      "name": "创新药及GLP-1",
+      "en": "Innovative medicines and GLP-1",
+      "parent": "医疗",
+      "description": "代谢药研发与综合生物制药，MRNA为疫苗平台",
+      "symbols": [
+        "LLY",
+        "NVO",
+        "VKTX",
+        "AMGN",
+        "MRNA"
+      ],
+      "core": [
+        "LLY",
+        "NVO"
+      ],
+      "enabled": true
+    }
+  ],
+  "pairs": [
+    [
+      "dram",
+      "nand",
+      "hdd"
+    ],
+    [
+      "optics",
+      "materials"
+    ],
+    [
+      "optics",
+      "interconnect"
+    ],
+    [
+      "chips",
+      "equipment"
+    ],
+    [
+      "neocloud",
+      "cloud"
+    ],
+    [
+      "servers",
+      "chips"
+    ],
+    [
+      "power",
+      "utilities"
+    ],
+    [
+      "uranium",
+      "smr"
+    ],
+    [
+      "defense",
+      "space"
+    ],
+    [
+      "cyber",
+      "software"
+    ],
+    [
+      "quantum",
+      "crypto"
+    ]
+  ],
+  "themes": {
+    "SMH": {
+      "name": "半导体",
+      "enabled": true
+    },
+    "IGV": {
+      "name": "软件",
+      "enabled": true
+    },
+    "XBI": {
+      "name": "生物科技",
+      "enabled": true
+    },
+    "ITA": {
+      "name": "美国航空航天与国防",
+      "enabled": true
+    },
+    "URA": {
+      "name": "铀及核工业",
+      "enabled": true
+    },
+    "ARKK": {
+      "name": "主动创新成长",
+      "enabled": true
+    },
+    "KWEB": {
+      "name": "中国互联网",
+      "enabled": true
+    },
+    "IBIT": {
+      "name": "现货比特币信托",
+      "enabled": true
+    },
+    "GLD": {
+      "name": "实物黄金信托",
+      "enabled": true
+    },
+    "TLT": {
+      "name": "美国长期国债",
+      "enabled": true
+    },
+    "SOXX": {
+      "name": "半导体",
+      "enabled": true
+    },
+    "XSD": {
+      "name": "修正等权半导体",
+      "enabled": true
+    },
+    "CIBR": {
+      "name": "网络安全",
+      "enabled": true
+    },
+    "HACK": {
+      "name": "网络安全产业",
+      "enabled": true
+    },
+    "XAR": {
+      "name": "修正等权航空航天与国防",
+      "enabled": true
+    },
+    "UFO": {
+      "name": "航天及卫星相关业务",
+      "enabled": true
+    },
+    "URNM": {
+      "name": "铀矿及实物铀敞口",
+      "enabled": true
+    },
+    "NLR": {
+      "name": "核能产业与铀",
+      "enabled": true
+    },
+    "BOTZ": {
+      "name": "机器人与自动化",
+      "enabled": true
+    },
+    "QTUM": {
+      "name": "量子计算及机器学习",
+      "enabled": true
+    },
+    "AIQ": {
+      "name": "人工智能与大数据",
+      "enabled": true
+    },
+    "IBB": {
+      "name": "生物科技",
+      "enabled": true
+    },
+    "HYG": {
+      "name": "美元高收益公司债",
+      "enabled": true
+    },
+    "LQD": {
+      "name": "美元投资级公司债",
+      "enabled": true
+    }
+  },
+  "weights": {
+    "excess3": 15,
+    "excess5": 20,
+    "excess10": 15,
+    "excess20": 15,
+    "breadth": 10,
+    "activity": 10,
+    "core_return": 5,
+    "lead_frequency": 10
+  },
+  "thresholds": {
+    "rise": 5,
+    "amount": 3,
+    "custom_amount": 3,
+    "rvol": 1.5,
+    "weak_market": -1,
+    "excess": 3,
+    "prior_run": 10,
+    "drop": -3,
+    "trend": 2,
+    "breadth": 60,
+    "acceleration": 2,
+    "new_move": 2,
+    "low_activity": 0.9,
+    "min_market_coverage": 0.9
+  }
+}
