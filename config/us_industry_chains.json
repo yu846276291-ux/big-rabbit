@@ -615,55 +615,68 @@
     },
     "SOXX": {
       "name": "半导体",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.ishares.com/us/products/239705/ishares-phlx-semiconductor-etf"
     },
     "XSD": {
       "name": "修正等权半导体",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-semiconductor-etf-xsd"
     },
     "CIBR": {
       "name": "网络安全",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.ftportfolios.com/Retail/Etf/EtfSummary.aspx?Ticker=CIBR"
     },
     "HACK": {
       "name": "网络安全产业",
-      "enabled": true
+      "enabled": true,
+      "source": "https://amplifyetfs.com/hack/"
     },
     "XAR": {
       "name": "修正等权航空航天与国防",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-aerospace-defense-etf-xar"
     },
     "UFO": {
       "name": "航天及卫星相关业务",
-      "enabled": true
+      "enabled": true,
+      "source": "https://procureetfs.com/ufo/"
     },
     "URNM": {
       "name": "铀矿及实物铀敞口",
-      "enabled": true
+      "enabled": true,
+      "source": "https://sprottetfs.com/urnm-sprott-uranium-miners-etf/"
     },
     "NLR": {
       "name": "核能产业与铀",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.vaneck.com/us/en/investments/uranium-nuclear-energy-etf-nlr/"
     },
     "BOTZ": {
       "name": "机器人与自动化",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.globalxetfs.com/funds/botz"
     },
     "QTUM": {
       "name": "量子计算及机器学习",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.defianceetfs.com/qtum-full-holdings/"
     },
     "AIQ": {
       "name": "人工智能与大数据",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.globalxetfs.com/funds/aiq"
     },
     "IBB": {
       "name": "生物科技",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.ishares.com/us/products/239699/ishares-biotechnology-etf-ibb"
     },
     "HYG": {
       "name": "美元高收益公司债",
-      "enabled": true
+      "enabled": true,
+      "source": "https://www.blackrock.com/us/individual/products/239565/ishares-iboxx-high-yield-corporate-bond-etf"
     },
     "LQD": {
       "name": "美元投资级公司债",
@@ -695,5 +708,51 @@
     "new_move": 2,
     "low_activity": 0.9,
     "min_market_coverage": 0.9
+  },
+  "sectors": {
+    "XLK": {
+      "name": "科技",
+      "enabled": true
+    },
+    "XLF": {
+      "name": "金融",
+      "enabled": true
+    },
+    "XLV": {
+      "name": "医疗健康",
+      "enabled": true
+    },
+    "XLE": {
+      "name": "能源",
+      "enabled": true
+    },
+    "XLI": {
+      "name": "工业",
+      "enabled": true
+    },
+    "XLY": {
+      "name": "可选消费",
+      "enabled": true
+    },
+    "XLP": {
+      "name": "必选消费",
+      "enabled": true
+    },
+    "XLU": {
+      "name": "公用事业",
+      "enabled": true
+    },
+    "XLB": {
+      "name": "材料",
+      "enabled": true
+    },
+    "XLRE": {
+      "name": "房地产",
+      "enabled": true
+    },
+    "XLC": {
+      "name": "通讯服务",
+      "enabled": true
+    }
   }
 }

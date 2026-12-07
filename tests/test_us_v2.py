@@ -213,3 +213,24 @@ class IndustryTests(unittest.TestCase):
         self.bars["SPY"] = self.bars["SPY"].iloc[:-1]
         with self.assertRaisesRegex(ValueError, "核心 ETF"):
             self.day()
+
+    def test_sector_switch_changes_plan_and_report(self):
+        self.cfg["sectors"]["XLK"]["enabled"] = False
+        self.assertNotIn("XLK", collection_plan({}, self.cfg)[2])
+        self.bars.pop("XLK")
+        d = self.day()
+        self.assertNotIn("XLK", {r["symbol"] for r in d["sectors"]})
+        from src_us.processor import markdown, report
+
+        self.assertIn("全部 10 大行业", markdown(report([d], "2026-12-02 10:00:00")))
+
+    def test_nested_samples_and_macro_regression(self):
+        old = self.day()
+        for edit in ("sample", "curve"):
+            new = deepcopy(old)
+            if edit == "sample":
+                new["stocks"]["GAIN"]["samples"]["rvol20"] -= 1
+            else:
+                new["macro"]["^TNX"]["bp"] = None
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                preserve(old, new)

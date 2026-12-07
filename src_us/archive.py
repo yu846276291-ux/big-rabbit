@@ -44,7 +44,18 @@ def serialize(d):
 
 
 def missing_values(old, new):
-    return any(v is not None and new.get(k) is None for k, v in old.items())
+    for key, before in old.items():
+        after = new.get(key)
+        if before is None:
+            continue
+        if after is None:
+            return True
+        if isinstance(before, dict):
+            if not isinstance(after, dict) or missing_values(before, after):
+                return True
+            if key == "samples" and any(after[k] < count for k, count in before.items()):
+                return True
+    return False
 
 
 def preserve(old, fresh):

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from .collector import BENCHMARKS, MACRO, SECTORS, symbol
+from .collector import BENCHMARKS, MACRO, symbol
 
 CONFIG = Path(__file__).resolve().parents[1] / "config/us_industry_chains.json"
 METADATA = CONFIG.with_name("us_custom_securities.json")
@@ -44,11 +44,16 @@ def settings(path=CONFIG):
         raise ValueError("评分权重配置错误")
     if any(
         symbol(s) != s or not r["name"] or not isinstance(r["enabled"], bool)
-        for s, r in cfg["themes"].items()
+        for mapping in (cfg["themes"], cfg["sectors"])
+        for s, r in mapping.items()
     ):
         raise ValueError("ETF 配置错误")
     cfg["chains"] = [r for r in cfg["chains"] if r["enabled"]]
     return cfg
+
+
+def active_etfs(mapping):
+    return {s: row["name"] for s, row in mapping.items() if row["enabled"]}
 
 
 def collection_plan(index_members, cfg):
@@ -62,8 +67,13 @@ def collection_plan(index_members, cfg):
             )
             row["sector"] = row.get("sector") or info.get("sector")
             row["chains"].append(chain["id"])
-    themes = {s: r["name"] for s, r in cfg["themes"].items() if r["enabled"]}
+    themes = active_etfs(cfg["themes"])
     symbols = sorted(
-        set(stocks) | set(BENCHMARKS) | set(SECTORS) | set(themes) | set(MACRO) | MARKET_EXTRAS
+        set(stocks)
+        | set(BENCHMARKS)
+        | set(active_etfs(cfg["sectors"]))
+        | set(themes)
+        | set(MACRO)
+        | MARKET_EXTRAS
     )
     return stocks, themes, symbols

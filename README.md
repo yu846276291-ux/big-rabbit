@@ -150,11 +150,11 @@ python -m unittest discover -s tests -p 'test_us*.py' -v
 ### 数据流与配置
 
 1. `collector.py` 校验交易日，并分别读取标普 500 和纳指 100 成分。指数接口失败时按指数使用有日期的本地快照。纳指独有股票的行业可由 XQQ 持仓补充。[Nasdaq 成分](https://api.nasdaq.com/api/quote/list-type/nasdaq100) · [标普成分表](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies)
-2. `settings.py` 合并指数、自定义股票和 ETF 并按代码去重。配置可调整产业链的成员、核心股、比较组、主题 ETF 启用状态、评分权重和筛选阈值。新增股票可同步维护静态元数据，缺少名称时显示代码，未核实行业保留 null。[产业链配置](config/us_industry_chains.json) · [自定义证券资料及来源](config/us_custom_securities.json)
+2. `settings.py` 合并指数、自定义股票和 ETF 并按代码去重。配置可调整产业链的成员、核心股、比较组、行业和主题 ETF 启用状态、评分权重和筛选阈值。新增股票可同步维护静态元数据，缺少名称时显示代码，未核实行业保留 null。[产业链配置](config/us_industry_chains.json) · [自定义证券资料及来源](config/us_custom_securities.json)
 3. Yahoo 日线使用 `auto_adjust=False` 的 Close 和 Volume。按 NYSE 日期对齐，Close 为拆并股调整后的价格，收益不含股息再投资。每日估算成交额为收盘价乘成交股数再除以 1 亿，单位亿美元。个股 RVOL20 为当日股数除以此前 20 个完整交易日平均股数。缺前价、停牌、零成交或新上市不填零。价格、收益和相对收益在 JSON 中最多保留 6 位小数。
 4. `analytics.py` 以每日有效成员的收益算术平均计算篮子日收益。多日收益取每日等权收益的复利。多日窗口、成交额比较及排名使用完整可比篮子。停牌或缺成员时仍展示当日有效部分、分母及缺失名单。各链有重叠，汇总股票只按代码计一次。核心股与扩展股在等权统计中权重一致。
 5. `snapshot.py` 输出宏观、行业/主题 ETF、股票、产业链、相对强弱及异动。黄金、WTI 展示连续期货报价；收益率曲线使用美国财政部同日 2 年和 10 年两个百分数之差乘 100，单位 bp。Yahoo 的 `^TNX` 本身就是收益率百分数。ETF 与基准之差用百分点表示。财政部与 NYSE 的假日或发布时间可能不同。[财政部 XML 口径](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed)
-6. `archive.py` 检查降质覆盖并原子保存。V2 保留原面板与 wins/losses 的兼容键 `winners`、`losers`。迁移的六个 V1 文件还在 `legacy_v1` 保留原始发布对象。最新报告、HTML 和邮件共享报告块。
+6. `archive.py` 检查降质覆盖并原子保存。V2 保留原面板与异动榜的兼容键 `winners`、`losers`。迁移的六个 V1 文件还在 `legacy_v1` 保留原始发布对象。最新报告、HTML 和邮件共享报告块。
 
 | 归档字段 | 读取方式 |
 | --- | --- |

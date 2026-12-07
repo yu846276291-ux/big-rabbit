@@ -67,7 +67,7 @@ def report(history, generated, total=None):
                      fmt(point.get("bp" if is_rate else "pct1")), "bp" if is_rate else "%"])
     table("宏观收盘",["代码","指标","收盘","单位","日变化","变化单位"],rows)
     heading("标普行业 ETF 排行")
-    etfs("全部 11 大行业",ordered(d["sectors"],"pct1"))
+    etfs(f"全部 {len(d['sectors'])} 大行业",ordered(d["sectors"],"pct1"))
     heading("主题与跨市场观察")
     etfs(f"{len(d['themes'])} 只主题 ETF",d["themes"])
     heading("成分股异动")

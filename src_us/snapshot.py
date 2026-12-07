@@ -3,7 +3,8 @@
 from itertools import combinations
 
 from .analytics import WINDOWS, chain_row, diff, rounded, score
-from .collector import BENCHMARKS, MACRO, SECTORS
+from .collector import BENCHMARKS, MACRO
+from .settings import active_etfs
 
 
 def comparisons(chains, paths, groups, i):
@@ -77,7 +78,8 @@ def alerts(stocks, chains, spy, qqq, cfg):
 def build(tape, paths, i, stocks, sources, themes, cfg):
     day = str(tape.sessions[i])
     obs = {s: row for s in tape.prices if (row := tape.row(s, i)) is not None}
-    missing = [s for s in BENCHMARKS | SECTORS if s not in obs or obs[s]["pct1"] is None]
+    sectors = active_etfs(cfg["sectors"])
+    missing = [s for s in BENCHMARKS | sectors if s not in obs or obs[s]["pct1"] is None]
     if missing:
         raise ValueError(f"{day} 核心 ETF 缺收盘或前收盘 " + ", ".join(missing))
     qqq, spy = obs["QQQ"], obs["SPY"]
@@ -168,7 +170,7 @@ def build(tape, paths, i, stocks, sources, themes, cfg):
         "benchmarks": panel(BENCHMARKS),
         "macro": macro,
         "breadth_pp": risk["RSP-SPY"],
-        "sectors": panel(SECTORS),
+        "sectors": panel(sectors),
         "themes": panel(themes),
         "winners": legacy(True),
         "losers": legacy(False),
