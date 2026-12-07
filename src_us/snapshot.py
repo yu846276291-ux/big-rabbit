@@ -176,6 +176,7 @@ def build(tape, paths, i, stocks, sources, themes, cfg):
         "losers": legacy(False),
         "stocks": members,
         "industry_chains": chains,
+        "score_weights": dict(cfg["weights"]),
         "coverage": cov,
         "quality_checks": checks,
         "risk": risk,

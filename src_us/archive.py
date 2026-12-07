@@ -1,9 +1,14 @@
 """Versioned archives, conservative replacement, atomic publication."""
 
+from copy import deepcopy
+from hashlib import sha256
 import json
 import os
 import tempfile
 from pathlib import Path
+
+from .analytics import score_composites, score_exclusions
+from .settings import settings
 
 
 def write(path, text):
@@ -79,12 +84,39 @@ def preserve(old, fresh):
         for s, r in old["stocks"].items():
             if missing_values(r, fresh["stocks"].get(s, {})):
                 regression(s)
+        reasons = score_exclusions(fresh["industry_chains"])
         for key in ("benchmarks", "sectors", "themes", "industry_chains"):
             id_field = "id" if key == "industry_chains" else "symbol"
             current = {r[id_field]: r for r in fresh[key]}
             for r in old[key]:
                 new = current.get(r[id_field], {})
-                if missing_values(r, new) or (key == "industry_chains" and r["valid"] > new["valid"]):
+                protected = r
+                if key == "industry_chains" and new:
+                    reason = reasons[new["id"]]
+                    if r["valid"] > new["valid"] or (
+                        r["quality_status"] == "complete" and reason == "incomplete_sample"
+                    ):
+                        regression(r[id_field])
+                    # A supplied reason is checked against the actual sample and peers.
+                    if "score_eligible" in new:
+                        eligible = reason not in ("small_sample", "incomplete_sample")
+                        if (
+                            "score" not in new
+                            or "score_exclusion_reason" not in new
+                            or new["score_eligible"] is not eligible
+                            or new.get("score_exclusion_reason") != reason
+                            or (new.get("score") is None) != (reason is not None)
+                        ):
+                            regression(r[id_field])
+                        protected = r.copy()
+                        if reason is None:
+                            protected.pop("score_exclusion_reason", None)
+                        if (
+                            reason in ("small_sample", "insufficient_peer_group")
+                            and r["expected"] == new["expected"]
+                        ):
+                            protected.pop("score", None)
+                if missing_values(protected, new):
                     regression(r[id_field])
         if missing_values(old["risk"], fresh["risk"]) or missing_values(old["macro"], fresh["macro"]):
             regression("宏观")
@@ -93,3 +125,61 @@ def preserve(old, fresh):
     if old.get("mail_reserved"):
         fresh["mail_reserved"] = True
     return fresh
+
+
+def old_scoring(day):
+    return day["schema_version"] == 2 and any("score_eligible" not in r for r in day["industry_chains"])
+
+
+def recalculated_path(source):
+    return source.parent.parent / "us_recalculated" / source.name
+
+
+def source_hash(path):
+    # Git blobs use LF; a Windows checkout may materialize the same file as CRLF.
+    return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def recalculate(source, cfg):
+    original = load(source)
+    if original["schema_version"] != 2:
+        raise ValueError(f"{source.name} 缺少 V2 产业链统计")
+    fresh = deepcopy(original)
+    score_composites(fresh["industry_chains"], cfg["weights"])
+    fresh["score_weights"] = dict(cfg["weights"])
+    fresh["source_archive_sha256_lf"] = source_hash(source)
+    dest = recalculated_path(source)
+    preserve(original, fresh)
+    if dest.exists():
+        previous = load(dest)
+        if previous.get("source_archive_sha256_lf") != fresh["source_archive_sha256_lf"]:
+            raise ValueError(f"{source.name} 原始归档校验值已变化")
+        preserve(previous, fresh)
+    write(dest, serialize(fresh))
+    return fresh
+
+
+def report_day(source):
+    original = load(source)
+    if not old_scoring(original):
+        return original
+    dest = recalculated_path(source)
+    if not dest.exists():
+        recalculate(source, settings())
+    revised = load(dest)
+    if (
+        revised.get("source_archive_sha256_lf") != source_hash(source)
+        or old_scoring(revised)
+        or not revised.get("score_weights")
+    ):
+        raise ValueError(f"{dest.name} 重算结果与原始归档或评分规则不匹配")
+    preserve(original, revised)
+    # Verify all scores against the immutable observations, including qualified
+    # baskets whose legacy scores are numeric but use the wrong peer group.
+    expected = deepcopy(original["industry_chains"])
+    score_composites(expected, revised["score_weights"])
+    if {r["id"]: r["score"] for r in expected} != {
+        r["id"]: r["score"] for r in revised["industry_chains"]
+    }:
+        raise ValueError(f"{dest.name} 重算评分与原始因子不一致")
+    return revised

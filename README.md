@@ -127,7 +127,7 @@ very big
 
 ## 美股每日收盘复盘 V2
 
-[最新美股报告](us_latest_report.md) · [逐日 JSON](data/us_daily/) · [每日工作流](.github/workflows/us_daily_report.yml) · [回补工作流](.github/workflows/us_backfill.yml) · [实盘验收记录](docs/us-v2-verification.md)
+[最新美股报告](us_latest_report.md) · [原始逐日 JSON](data/us_daily/) · [历史评分重算 JSON](data/us_recalculated/) · [每日工作流](.github/workflows/us_daily_report.yml) · [回补工作流](.github/workflows/us_backfill.yml) · [实盘验收记录](docs/us-v2-verification.md)
 
 ### 安装与运行
 
@@ -145,7 +145,7 @@ python -m src_us.verify --date 20261204            # Nasdaq 独立行情对照�
 python -m unittest discover -s tests -p 'test_us*.py' -v
 ```
 
-省略日期时，日任务取美东今天。NYSE 实际收盘后留 20 分钟结算，包括提前收盘日。休市和结算前正常跳过。预览额外写入 `output/us_preview.html`。回补以交易日为单位原子写入，最多每 60 期共用一批日线及至少 20 个前置交易日。再次运行跳过已落盘的 V2 归档；需要复查部分缺失、供应商修订或变更分类时指定日期和 `--refresh`。重算历史后，根目录报告取最新归档日。行情整体覆盖低于配置阈值或核心指数/行业 ETF 缺价会报错；补跑若使既有 V2 有效观测变为缺失会保留原文件并报告日期。
+省略日期时，日任务取美东今天。NYSE 实际收盘后留 20 分钟结算，包括提前收盘日。休市和结算前正常跳过。预览额外写入 `output/us_preview.html`。回补以交易日为单位原子写入，最多每 60 期共用一批日线及至少 20 个前置交易日。再次运行跳过已有 V2 日期。指定 `--refresh` 可单独复算修订前的 V2 归档，或按已归档的固定成员复采新版日期。重算历史后，根目录报告取最新归档日。行情整体覆盖低于配置阈值或核心指数/行业 ETF 缺价会报错；补跑若使既有 V2 有效观测变为缺失会保留原文件并报告日期。
 
 ### 数据流与配置
 
@@ -165,9 +165,15 @@ python -m unittest discover -s tests -p 'test_us*.py' -v
 
 所有历史回补使用采集时取得的名单和配置，含成分股幸存者偏差。行业与主题组合有混合业务敞口。存储总篮子与 DRAM、NAND、HDD、企业系统四个子篮子分别统计。MU 同时参与两种介质；Neocloud 包含机房托管商；成熟电力包含综合运营商。VRT 归电力与散热基础设施；原 PSTG 使用现行代码 P，CyberArk 并购后由 PANW 覆盖，ABB 的非美主挂牌代码不加入美国交易所池。ETF 分类以跟踪范围为准，例如 QTUM 同时覆盖量子计算和机器学习，XSD 采用修正等权。[Everpure 代码公告](https://www.everpuredata.com/company/newsroom/press-releases/everpure-to-change-ticker-symbol.html) · [Palo Alto 并购公告](https://investors.paloaltonetworks.com/news-releases/news-release-details/palo-alto-networks-completes-acquisition-cyberark-secure--ai-era) · [ABB 上市地及业务更新](https://www.abb.com/global/en/news/140154/update-on-divestment-of-abb-robotics) · [Cipher 业务披露](https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm) · [QTUM 持仓](https://www.defianceetfs.com/qtum-full-holdings/) · [XSD 产品说明](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-semiconductor-etf-xsd)
 
+### 原始归档与评分重算
+
+2026-09-11 至 12-04 的 60 份 `data/us_daily/` 文件同时保存历史行情和旧评分基准。对这些日期运行日任务或显式回补，会按归档内的成分、因子及行情复算，仅写入同日 `data/us_recalculated/`。文件记录配置权重和原始文件按 Git LF 换行计算的 SHA256。报告读取时校验来源，优先采用该日期的重算结果。后续新交易日直接在每日归档中保存新版评分。联网复采历史日的独立验收在临时目录固定该日股票及 ETF 名单。
+
 ### 评分、比较和异动
 
-3/5/10/20 日相对 QQQ 价格收益权重分别为 15/20/15/15，上涨占比 10、成交活跃度 10、核心股平均日收益 5、近 5 日前四/后四净频率 10。先按可用因子集合分组，每个因子在完整篮子组内以平均并列名次映射到 0–100，再按可用权重加权。组内少于两个篮子时无分数。缺因子的篮子标注暂定，跨组分数不能直接比较。整体量比采用固定可比篮子的当日成交额除以前 20 日成交额均值。频率输入为每日领涨记 +1、领跌记 −1、其他记 0 的五日均值，前后四边界含并列。
+行业 ETF 的「持续领涨行业 ETF」和「持续落后行业 ETF」按最近 5/10 个已归档交易日的日涨跌幅前四和后四上榜频次统计，至少两次才列出。该频次不代表 ETF 真实资金净流入。
+
+3/5/10/20 日相对 QQQ 价格收益权重分别为 15/20/15/15，上涨占比 10、成交活跃度 10、核心股平均日收益 5、近 5 日前四/后四净频率 10。相对 QQQ 的四个周期合计 65%。仅当日完整且有至少 3 只有效股时具备入组资格（`score_eligible`）。按实际可用因子集合分组，每个因子在合格组内取平均并列名次，再除以组内名次跨度映射到 0–100。可用配置权重除以其总和后加权。组内少于两个篮子时无分数。缺因子的篮子标注暂定，跨组分数不能直接比较。完整但不足 3 只记为 `small_sample`，成分缺失记为 `incomplete_sample`。具备入组资格但同组不足两条时记为 `insufficient_peer_group`，无可用因子记为 `no_factors`。原因保存在 `score_exclusion_reason`，这几类的 `score` 均为 null。整体量比采用固定可比篮子的当日成交额除以前 20 日成交额均值。频率输入为每日领涨记 +1、领跌记 −1、其他记 0 的五日均值，前后四边界含并列。
 
 状态规则依次判断，首个匹配者生效。下表数值为默认配置；符号 pp 表示百分点。
 
@@ -182,7 +188,7 @@ python -m unittest discover -s tests -p 'test_us*.py' -v
 | 新启动方向 | 当日 ≥2%，上涨家数占比 ≥60% |
 | 震荡或轮动 | 有足够数据，尚未满足上述条件 |
 
-状态与分数是未经回测的描述性指标。两链同窗相对 QQQ 的差与直接收益差代数相同；反转指今日与前一交易日的日强弱顺序对调，持平显示未定。成交额和量比描述参与规模。放量涨跌榜要求日涨跌幅达到 ±5%、成交额达到 3 亿美元且 RVOL20 ≥1.5；高成交额下跌榜另列是否放量。自定义股可统一调整成交额门槛。逆势榜默认取 SPY/QQQ 较弱者 ≤−1% 时，当天上涨且跑赢该基准 ≥3 pp 的标的。高位分歧按剔除当日的前 5/20 日涨幅判定。
+综合分数是未经历史回测的启发式相对强弱指标，不代表上涨概率或未来预期收益率。两链同窗相对 QQQ 的差与直接收益差代数相同；反转指今日与前一交易日的日强弱顺序对调，持平显示未定。成交额和量比描述参与规模。放量涨跌榜要求日涨跌幅达到 ±5%、成交额达到 3 亿美元且 RVOL20 ≥1.5；高成交额下跌榜另列是否放量。自定义股可统一调整成交额门槛。逆势榜默认取 SPY/QQQ 较弱者 ≤−1% 时，当天上涨且跑赢该基准 ≥3 pp 的标的。高位分歧按剔除当日的前 5/20 日涨幅判定。
 
 ### 调度与维护
 

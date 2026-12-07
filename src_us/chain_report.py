@@ -1,5 +1,32 @@
 """V2 blocks shared by the Markdown report and HTML email."""
 
+from copy import deepcopy
+
+from .analytics import score_composites
+from .settings import settings
+
+FACTOR_NAMES = {
+    "excess3": "3日相对 QQQ 收益",
+    "excess5": "5日相对 QQQ 收益",
+    "excess10": "10日相对 QQQ 收益",
+    "excess20": "20日相对 QQQ 收益",
+    "breadth": "成分股上涨占比",
+    "activity": "成交额活跃度",
+    "core_return": "核心代表股平均日收益",
+    "lead_frequency": "近5日前四/后四净频率",
+}
+
+
+def sample_name(row):
+    labels = []
+    if row["expected"] == 1:
+        labels.append("单股代理")
+    if row["valid"] < 3:
+        labels.append("小样本观察")
+    if row["quality_status"] != "complete":
+        labels.append("样本不完整")
+    return row["name"] + ("（" + "、".join(labels) + "）" if labels else "")
+
 
 def sections(history, fmt):
     d = history[-1]
@@ -33,47 +60,101 @@ def sections(history, fmt):
         [(units.get(k, (k, "百分点"))[0], fmt(v), units.get(k, (k, "百分点"))[1]) for k, v in risk.items()],
     )
     heading("自定义产业链趋势")
+    weights = d.get("score_weights")
+    if weights is None:
+        # Direct callers may still supply a legacy in-memory snapshot.
+        cfg = settings()
+        weights = cfg["weights"]
+        chains = deepcopy(chains)
+        score_composites(chains, weights)
+    if "source_archive_sha256_lf" in d:
+        blocks.append(("p", f"本期评分取自 data/us_recalculated/{d['date']}.json，行情取自同日原始归档。"))
     blocks.append(
         (
             "p",
-            "日收益为有效成员等权均值。多日按每日再平衡复利，固定当前名单。完整篮子才参与排名。评分按相同可用因子组内比较，0–100 分，属于未经回测的启发式指标。",
+            "日收益取有效成员等权均值，多日收益按每日再平衡复利。综合评分要求当日成分完整且至少有 3 只有效股票。",
         )
     )
-    groups = sorted({r["score_group"] for r in chains})
-    for group in groups:
-        rows = sorted(
-            (r for r in chains if r["score_group"] == group),
-            key=lambda r: (r["score"] is None, -(r["score"] or 0), r["id"]),
+    blocks.append(
+        (
+            "p",
+            "只在可用因子集合完全相同的合格产业链之间计算各因子的百分位。"
+            "同值取平均并列名次（mid-rank）。百分位 = 100 ×（平均名次 − 1）÷（同组数量 − 1），名次从低到高计。"
+            "综合评分为各百分位按配置权重的加权均值，范围 0–100。缺失因子时，仅使用可用因子，"
+            "实际权重 = 配置权重 ÷ 可用权重之和，标注暂定评分。不同组的分数不直接比较。",
         )
+    )
+    table(
+        "评分因子与配置权重",
+        ["因子", "权重"],
+        [[name, f"{weights[k]:g}%"] for k, name in FACTOR_NAMES.items()],
+    )
+    excess_weight = sum(weights[f"excess{n}"] for n in (3, 5, 10, 20))
+    blocks.append(
+        (
+            "p",
+            f"相对 QQQ 的多周期收益合计权重 {excess_weight:g}%。评分是未经历史回测验证的启发式相对强弱指标，不代表上涨概率，也不代表未来预期收益率。",
+        )
+    )
+    headers = [
+        "产业链",
+        "有效/全数",
+        "日 %",
+        "3日 %",
+        "5日 %",
+        "10日 %",
+        "20日 %",
+        "5日相对 QQQ pp",
+        "上涨占比 %",
+        "成交额 亿美元",
+        "成交活跃倍数",
+        "评分",
+        "状态",
+    ]
+
+    def market_row(r, score_text):
+        return [
+            sample_name(r),
+            f"{r['valid']}/{r['expected']}",
+            *[fmt(r[f"pct{n}"]) for n in (1, 3, 5, 10, 20)],
+            fmt(r["relative_qqq_5d"]),
+            fmt(r["breadth"]),
+            fmt(r["amount"]),
+            fmt(r["activity"]),
+            score_text,
+            r["state"],
+        ]
+
+    ranked = [r for r in chains if r["score"] is not None]
+    for group in sorted({r["score_group"] for r in ranked}):
+        rows = sorted(
+            (r for r in ranked if r["score_group"] == group), key=lambda r: (-r["score"], r["id"])
+        )
+        keys = [k for k in FACTOR_NAMES if k in rows[0]["score_inputs"]]
+        weight = sum(weights[k] for k in keys)
+        title = "正式综合排名"
+        if rows[0]["provisional"]:
+            title += "（暂定评分）"
         table(
-            "同组综合排名 · " + (group or "无指标"),
-            [
-                "产业链",
-                "有效/全数",
-                "日 %",
-                "3日 %",
-                "5日 %",
-                "10日 %",
-                "20日 %",
-                "上涨占比 %",
-                "成交额 亿美元",
-                "成交活跃倍数",
-                "评分",
-                "状态",
-            ],
-            [
-                [
-                    r["name"],
-                    f"{r['valid']}/{r['expected']}",
-                    *[fmt(r[f"pct{n}"]) for n in (1, 3, 5, 10, 20)],
-                    fmt(r["breadth"]),
-                    fmt(r["amount"]),
-                    fmt(r["activity"]),
-                    fmt(r["score"], 1),
-                    r["state"] + ("（暂定）" if r["provisional"] else ""),
-                ]
-                for r in rows
-            ],
+            title + " · " + "、".join(FACTOR_NAMES[k] for k in keys),
+            headers,
+            [market_row(r, fmt(r["score"], 1)) for r in rows],
+        )
+        if rows[0]["provisional"]:
+            effective = "、".join(f"{FACTOR_NAMES[k]} {100 * weights[k] / weight:.2f}%" for k in keys)
+            blocks.append(("p", f"该组可用配置权重合计 {weight:g}%，归一化后为{effective}。"))
+    observed = [r for r in chains if r["score"] is None]
+    if observed:
+        reasons = {
+            "small_sample": "暂不评分",
+            "incomplete_sample": "暂不评分",
+            "no_factors": "无可用因子",
+            "insufficient_peer_group": "同组不足两条，暂不评分",
+        }
+        table(
+            "观察区 · 小样本、不完整或缺少可比同组",
+            headers,
+            [market_row(r, reasons[r["score_exclusion_reason"]]) for r in observed],
         )
     for state in (
         "持续强势主线",
@@ -86,7 +167,7 @@ def sections(history, fmt):
         "震荡或轮动",
         "样本不足",
     ):
-        names = [r["name"] for r in chains if r["state"] == state]
+        names = [sample_name(r) for r in chains if r["state"] == state]
         if names:
             blocks.append(("p", state + " · " + "、".join(names)))
     heading("核心代表股")

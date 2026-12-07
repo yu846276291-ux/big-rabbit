@@ -85,7 +85,7 @@ def report(history, generated, total=None):
         blocks.append(("h3",f"近 {size} 个已归档交易日（{window[0]['date']} 至 {d['date']}）"))
         if len(window)<size:
             blocks.append(("p",f"历史样本积累中（当前第 {len(window)}/{size} 个交易日）"))
-        for direction,title in (("top","持续吸金主线"),("bottom","持续退潮方向")):
+        for direction,title in (("top","持续领涨行业 ETF"),("bottom","持续落后行业 ETF")):
             table(f"{size} 日{title}",["行业","上榜次数","最近上榜日期"],hits(window,direction))
         for key, title in (("sectors","行业"),("themes","主题")):
             field=f"pct{size}"
@@ -101,7 +101,7 @@ def report(history, generated, total=None):
         rows.append([day["date"],fmt(prices["SPY"]),fmt(prices["QQQ"]),fmt((macro["^VIX"] or {}).get("close")),
                      fmt((macro["^TNX"] or {}).get("close"),3)])
     table("近 5 个归档日宏观与情绪序列",["美东日期","SPY 收盘（美元）","QQQ 收盘（美元）","VIX（点）","10Y 收益率 %"],rows)
-    blocks.append(("p","ETF 累计收益取交易日窗口两个端点的 Yahoo Close，未计分红再投资。成交额以收盘价乘成交量估算；吸金与退潮按行业排名频次统计。量比使用不含当日的前 20 个 NYSE 交易日。"))
+    blocks.append(("p","ETF 累计收益取交易日窗口两个端点的 Yahoo Close，未计分红再投资。成交额以收盘价乘成交量估算。持续领涨和持续落后按标普行业 ETF 日涨跌幅进入前四或后四的频次统计，不代表 ETF 真实资金净流入。量比使用不含当日的前 20 个 NYSE 交易日。"))
     if d.get("schema_version")==2:
         blocks.extend(sections(history,fmt))
     return blocks

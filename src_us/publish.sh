@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-paths=(data/us_daily/ us_latest_report.md)
+paths=(data/us_daily/ data/us_recalculated/ us_latest_report.md)
 if [[ -z "$(git status --porcelain -- "${paths[@]}")" ]]; then
   echo '美股归档与报告无变化' >> "$GITHUB_STEP_SUMMARY"
   exit 0

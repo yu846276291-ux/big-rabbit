@@ -99,6 +99,11 @@ class IndustryTests(unittest.TestCase):
         self.assertIsNone(day["industry_chains"][1]["score"])
 
     def test_comparisons_reversal_and_scores(self):
+        # Both comparison baskets must also qualify for formal scoring.
+        for basket in self.cfg["chains"]:
+            basket["symbols"].extend(["QUIET", "FLAT"])
+        self.stocks, self.themes, self.symbols = collection_plan({}, self.cfg)
+        self.bars = sample(self.symbols, SESSIONS)
         self.bars["GAIN"].at[SESSIONS[-2], "Close"] = 98
         day = self.day()
         a, b = day["industry_chains"]

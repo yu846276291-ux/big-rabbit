@@ -13,8 +13,8 @@ if __package__ in (None,""):
 
 from src_us import collector, mailer, processor
 from src_us.analytics import Tape, build_paths
-from src_us.archive import load, preserve, serialize, write
-from src_us.settings import collection_plan, settings
+from src_us.archive import load, old_scoring, preserve, recalculate, recalculated_path, report_day, serialize, write
+from src_us.settings import archived_plan, collection_plan, settings
 from src_us.snapshot import build
 
 
@@ -29,7 +29,7 @@ def parse_date(s):
 
 def publish_report(root,day=None):
     paths=sorted((root/"data/us_daily").glob("????-??-??.json"))
-    history=[load(p) for p in paths[-10:]]
+    history=[load(p) for p in paths[-10:-1]] + [report_day(paths[-1])]
     latest=root/"us_latest_report.md"
     generated=datetime.now(collector.BEIJING).strftime("%Y-%m-%d %H:%M:%S")
     blocks=processor.report(history,generated,total=len(paths))
@@ -46,26 +46,36 @@ def publish_report(root,day=None):
     write(latest,content)
     if day and history[-1]["date"]!=str(day):
         selected=[p for p in paths if p.stem<=str(day)]
-        blocks=processor.report([load(p) for p in selected[-10:]],generated,total=len(selected))
+        blocks=processor.report([load(p) for p in selected[-10:-1]] + [report_day(selected[-1])],generated,total=len(selected))
     return blocks,history[-1]["date"]
 
 
-def run(target=None,dry_run=False,root=ROOT,now=None,defer_mail=False):
+def run(target=None,dry_run=False,root=ROOT,now=None,defer_mail=False,*,membership_snapshot=None):
     now=now or datetime.now(collector.ET)
     day=target or now.astimezone(collector.ET).date()
     sessions=collector.sessions_for(day,now)
     if not sessions:
         return
     cfg=settings()
-    members,sources=collector.universe(now.astimezone(collector.ET).date())
-    stocks,themes,symbols=collection_plan(members,cfg)
-    collector.configure_cache(root)
-    tape=Tape(collector.download(symbols,sessions),sessions)
-    data=build(tape,build_paths(tape,cfg),len(sessions)-1,stocks,sources,themes,cfg)
-    folder=root/"data/us_daily"
-    path=folder/f"{day}.json"
-    if path.exists():
-        data=preserve(load(path),data)
+    path=root/"data/us_daily"/f"{day}.json"
+    previous=load(path) if path.exists() else None
+    if previous and old_scoring(previous):
+        data=recalculate(path,cfg)
+        path=recalculated_path(path)
+    else:
+        snapshot = previous if previous and previous["schema_version"]==2 else membership_snapshot
+        if snapshot is not None:
+            if snapshot["date"]!=str(day):
+                raise ValueError("历史成分快照日期不匹配")
+            cfg,stocks,themes,symbols,sources=archived_plan(snapshot,cfg)
+        else:
+            members,sources=collector.universe(now.astimezone(collector.ET).date())
+            stocks,themes,symbols=collection_plan(members,cfg)
+        collector.configure_cache(root)
+        tape=Tape(collector.download(symbols,sessions),sessions)
+        data=build(tape,build_paths(tape,cfg),len(sessions)-1,stocks,sources,themes,cfg)
+        if previous:
+            data=preserve(previous,data)
     ready=os.getenv("US_MAIL_CONFIGURED")=="true" if defer_mail else mailer.configured()
     reserve=not dry_run and ready and not data.get("mail_reserved")
     if reserve:

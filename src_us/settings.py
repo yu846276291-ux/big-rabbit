@@ -77,3 +77,30 @@ def collection_plan(index_members, cfg):
         | MARKET_EXTRAS
     )
     return stocks, themes, symbols
+
+
+def archived_plan(day, cfg):
+    """Reconstruct the original stock, basket and ETF membership for a V2 date."""
+    universe = {s: {"name": r["name"], "sector": r["sector"]} for s, r in day["stocks"].items()}
+    for s in day["stock_missing"]:
+        universe[s] = {"name": s, "sector": None}
+    chains = []
+    for row in day["industry_chains"]:
+        members = {s for s, r in day["stocks"].items() if row["id"] in r["chains"]}
+        members.update(row["missing"])
+        if (
+            len(members) != row["expected"]
+            or not set(row["core"]) <= members
+            or not members <= universe.keys()
+        ):
+            raise ValueError(f"历史产业链成分快照不完整 {row['id']}")
+        chains.append(
+            {"id": row["id"], "name": row["name"], "core": row["core"], "symbols": sorted(members)}
+        )
+    if len(universe) != day["universe_size"]:
+        raise ValueError("历史股票池成分快照不完整")
+    pinned = dict(cfg, chains=chains)
+    for key in ("themes", "sectors"):
+        pinned[key] = {r["symbol"]: {"name": r["name"], "enabled": True} for r in day[key]}
+    stocks, themes, symbols = collection_plan(universe, pinned)
+    return pinned, stocks, themes, symbols, day["universe_sources"]

@@ -8,6 +8,7 @@ on:
       - 'requirements-us.txt'
       - '.github/workflows/us_*.yml'
       - 'data/us_daily/**'
+      - 'data/us_recalculated/**'
 permissions:
   contents: read
 jobs:
@@ -23,21 +24,38 @@ jobs:
           cache-dependency-path: requirements-us.txt
       - run: python -m pip install -r requirements.txt -r requirements-us.txt
       - run: python -m unittest discover -s tests -v
-      - name: 最近归档日真实行情复核
+      - name: A · 12 月 4 日原始归档同日回放及保护验证
+        run: python -m unittest discover -s tests -p 'test_us_score_replay.py' -v
+      - name: B · 最近已收盘交易日真实行情复核
         run: |
           python - <<'PY'
           import logging, os
           from pathlib import Path
           from tempfile import TemporaryDirectory
-          from datetime import date
+          from datetime import datetime, timedelta
+          from src_us import collector
           from src_us.main import run
+          from src_us.archive import load, preserve
           logging.basicConfig(level=logging.INFO)
-          day=date.fromisoformat(max(Path("data/us_daily").glob("*.json")).stem)
+          now=datetime.now(collector.ET)
+          schedule=collector.calendars.get_calendar("NYSE").schedule(now.date()-timedelta(days=14),now.date())
+          day=schedule.index[schedule.market_close+timedelta(minutes=20)<=now][-1].date()
+          path=Path("data/us_daily")/f"{day}.json"
+          old=load(path) if path.exists() else None
+          pinned=old if old and old["schema_version"]==2 else None
           with TemporaryDirectory() as directory:
-              result=run(day, dry_run=True, root=Path(directory))
-              if not result or not result["stocks"] or not result["industry_chains"]:
-                  raise ValueError("缺少真实归档")
+              result=run(day, dry_run=True, root=Path(directory), membership_snapshot=pinned)
+              if not result or result["date"]!=str(day) or not result["industry_chains"]:
+                  raise ValueError("缺少目标日真实归档")
+              if pinned:
+                  roster=lambda d: set(d["stocks"]) | set(d["stock_missing"])
+                  if roster(result)!=roster(pinned):
+                      raise ValueError("同日验收成分快照不一致")
+                  preserve(pinned,result)
               c=result["coverage"]
+              if not c["stocks"] or not c["chains_complete"]:
+                  raise ValueError("实盘股票或完整产业链没有可用数据")
+              logging.info("实盘 %s，股票 %s/%s，产业链 %s/%s，固定历史名单 %s", day, c["stocks"],c["expected"],c["chains_complete"],c["chains_expected"],bool(pinned))
               with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
                   print(f"{day} · 实盘股价 {c['stocks']}/{c['expected']}，完整产业链 {c['chains_complete']}/{c['chains_expected']}",file=out)
                   print(result["quality_checks"],file=out)

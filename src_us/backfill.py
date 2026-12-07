@@ -8,9 +8,9 @@ import pandas as pd
 
 from . import collector
 from .analytics import Tape, build_paths
-from .archive import load, preserve, serialize, write
+from .archive import load, old_scoring, preserve, recalculate, serialize, write
 from .main import ROOT, parse_date, publish_report
-from .settings import collection_plan, settings
+from .settings import archived_plan, collection_plan, settings
 from .snapshot import build
 
 
@@ -46,8 +46,7 @@ def backfill(start=None, end=None, refresh=False, root=ROOT, now=None, download=
         logging.info("回补跳过 %d 个已有交易日", len(targets))
         return 0
     cfg = settings()
-    indexes, sources = (universe or collector.universe)(now.astimezone(collector.ET).date())
-    stocks, themes, symbols = collection_plan(indexes, cfg)
+    online_plan = None
     collector.configure_cache(root)
     errors = []
     for offset in range(0, len(targets), 60):
@@ -55,13 +54,36 @@ def backfill(start=None, end=None, refresh=False, root=ROOT, now=None, download=
         if not batch:
             continue
         sessions = days[max(0, days.index(batch[0]) - 25) : days.index(batch[-1]) + 1]
-        bars = (download or collector.download)(symbols, sessions, historical=True)
-        tape = Tape(bars, sessions)
-        paths = build_paths(tape, cfg)
+        plans = {}
         for d in batch:
             path = folder / f"{d}.json"
+            old = load(path) if path.exists() else None
+            if old and old_scoring(old):
+                recalculate(path, cfg)
+                continue
+            if old and old["schema_version"] == 2:
+                plans[d] = archived_plan(old, cfg)
+            else:
+                if online_plan is None:
+                    indexes, sources = (universe or collector.universe)(now.astimezone(collector.ET).date())
+                    online_plan = (cfg, *collection_plan(indexes, cfg), sources)
+                plans[d] = online_plan
+        if not plans:
+            continue
+        symbols = sorted({s for _, _, _, tickers, _ in plans.values() for s in tickers})
+        bars = (download or collector.download)(symbols, sessions, historical=True)
+        tape = Tape(bars, sessions)
+        paths_by_members = {}
+        for d in plans:
+            path = folder / f"{d}.json"
             try:
-                data = build(tape, paths, sessions.index(d), stocks, sources, themes, cfg)
+                day_cfg, stocks, themes, _, sources = plans[d]
+                key = tuple((r["id"], tuple(r["symbols"])) for r in day_cfg["chains"])
+                if key not in paths_by_members:
+                    paths_by_members[key] = build_paths(tape, day_cfg)
+                data = build(
+                    tape, paths_by_members[key], sessions.index(d), stocks, sources, themes, day_cfg
+                )
                 if path.exists():
                     data = preserve(load(path), data)
                 write(path, serialize(data))

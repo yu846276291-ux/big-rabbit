@@ -1,7 +1,7 @@
 """Compute exact-session price/turnover windows from one shared batch of daily bars."""
 
 from bisect import bisect_left, bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from math import isfinite, prod
 from statistics import fmean, median, pstdev
 
@@ -219,6 +219,35 @@ def classify(row, cfg):
     return "震荡或轮动"
 
 
+def score_inputs(row):
+    factors = {f"excess{n}": row[f"relative_qqq_{n}d"] for n in (3, 5, 10, 20)}
+    factors.update({k: row[k] for k in ("breadth", "activity", "core_return", "lead_frequency")})
+    return {k: v for k, v in factors.items() if v is not None}
+
+
+def sample_exclusion(row):
+    if row["quality_status"] != "complete" or row["valid"] != row["expected"] or row["missing"]:
+        return "incomplete_sample"
+    return "small_sample" if row["valid"] < 3 else None
+
+
+def score_exclusions(rows):
+    """Derive reasons from the observed sample and factors, independently of stored scores."""
+    groups = {r["id"]: frozenset(score_inputs(r)) for r in rows}
+    peers = Counter(groups[r["id"]] for r in rows if sample_exclusion(r) is None)
+    reasons = {}
+    for r in rows:
+        key = groups[r["id"]]
+        reason = sample_exclusion(r)
+        if reason is None:
+            if not key:
+                reason = "no_factors"
+            elif peers[key] < 2:
+                reason = "insufficient_peer_group"
+        reasons[r["id"]] = reason
+    return reasons
+
+
 def score(rows, cfg):
     for n in WINDOWS:
         values = sorted(
@@ -231,29 +260,33 @@ def score(rows, cfg):
                 if x is not None and r["quality_status"] == "complete"
                 else None
             )
-    groups = defaultdict(list)
     for r in rows:
-        factors = {f"excess{n}": r[f"relative_qqq_{n}d"] for n in (3, 5, 10, 20)}
-        factors.update({k: r[k] for k in ("breadth", "activity", "core_return", "lead_frequency")})
-        r["score_inputs"] = {k: v for k, v in factors.items() if v is not None}
-        r["score_group"] = ",".join(sorted(r["score_inputs"]))
         r["state"] = classify(r, cfg["thresholds"])
-        r["provisional"] = (
-            len(r["score_inputs"]) != len(cfg["weights"]) or r["quality_status"] != "complete"
-        )
+    score_composites(rows, cfg["weights"])
+
+
+def score_composites(rows, weights):
+    """Update only composite scores and their audit fields on current or archived rows."""
+    groups = defaultdict(list)
+    reasons = score_exclusions(rows)
+    for r in rows:
+        r["score_inputs"] = score_inputs(r)
+        r["score_group"] = ",".join(sorted(r["score_inputs"]))
+        r["provisional"] = len(r["score_inputs"]) != len(weights) or r["quality_status"] != "complete"
         r["score"] = None
-        if r["quality_status"] == "complete":
+        reason = reasons[r["id"]]
+        r["score_eligible"] = reason not in ("small_sample", "incomplete_sample")
+        r["score_exclusion_reason"] = reason
+        if reason is None:
             groups[r["score_group"]].append(r)
     for group in groups.values():
         keys = group[0]["score_inputs"]
-        if len(group) < 2 or not keys:
-            continue
-        weight = sum(cfg["weights"][k] for k in keys)
+        weight = sum(weights[k] for k in keys)
         for r in group:
             total = 0
             for k in keys:
                 xs = sorted(v["score_inputs"][k] for v in group)
                 x = r["score_inputs"][k]
                 mid = (bisect_left(xs, x) + bisect_right(xs, x) - 1) / 2
-                total += cfg["weights"][k] * 100 * mid / (len(xs) - 1)
+                total += weights[k] * 100 * mid / (len(xs) - 1)
             r["score"] = rounded(total / weight)
