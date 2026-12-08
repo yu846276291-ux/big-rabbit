@@ -1,0 +1,409 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-07",
+  "universe_sources": {
+    "sp500": "在线 2026-12-07",
+    "ndx100": "在线 2026-12-07"
+  },
+  "universe_size": 518,
+  "stock_count": 518,
+  "stock_missing": [],
+  "benchmarks": [
+    {
+      "symbol": "SPY",
+      "name": "标普500",
+      "close": 721.140015,
+      "amount": 281.61,
+      "pct1": -0.953192,
+      "pct5": -1.607265,
+      "pct10": 4.541833,
+      "rvol": 0.66
+    },
+    {
+      "symbol": "QQQ",
+      "name": "纳斯达克100",
+      "close": 644.159973,
+      "amount": 250.76,
+      "pct1": -1.566296,
+      "pct5": -2.125663,
+      "pct10": 5.869005,
+      "rvol": 0.69
+    },
+    {
+      "symbol": "DIA",
+      "name": "道琼斯工业",
+      "close": 504.420013,
+      "amount": 10.14,
+      "pct1": -0.618643,
+      "pct5": -0.593181,
+      "pct10": 4.85159,
+      "rvol": 0.61
+    },
+    {
+      "symbol": "IWM",
+      "name": "罗素2000",
+      "close": 271.440002,
+      "amount": 52.37,
+      "pct1": -1.58085,
+      "pct5": -0.789475,
+      "pct10": 5.779205,
+      "rvol": 0.76
+    },
+    {
+      "symbol": "RSP",
+      "name": "标普500等权",
+      "close": 217.779999,
+      "amount": 24.17,
+      "pct1": -0.910001,
+      "pct5": 0.036749,
+      "pct10": 4.984572,
+      "rvol": 1.06
+    }
+  ],
+  "macro": {
+    "^VIX": {
+      "close": 23.26,
+      "pct1": 7.337333
+    },
+    "^TNX": {
+      "close": 5.004,
+      "pct1": -0.358416,
+      "bp": -1.8
+    },
+    "DX-Y.NYB": {
+      "close": 104.648003,
+      "pct1": -0.240228
+    }
+  },
+  "breadth_pp": 0.043191,
+  "sectors": [
+    {
+      "symbol": "XLC",
+      "name": "通讯服务",
+      "close": 109.910004,
+      "amount": 8.44,
+      "pct1": 1.740262,
+      "pct5": 0.594913,
+      "pct10": 9.877042,
+      "rvol": 1.21
+    },
+    {
+      "symbol": "XLV",
+      "name": "医疗健康",
+      "close": 185.339996,
+      "amount": 20.99,
+      "pct1": -0.021582,
+      "pct5": 1.112926,
+      "pct10": 4.570069,
+      "rvol": 0.93
+    },
+    {
+      "symbol": "XLP",
+      "name": "必选消费",
+      "close": 92.449997,
+      "amount": 11.0,
+      "pct1": -0.183552,
+      "pct5": 1.359498,
+      "pct10": 2.199865,
+      "rvol": 0.59
+    },
+    {
+      "symbol": "XLF",
+      "name": "金融",
+      "close": 56.25,
+      "amount": 15.88,
+      "pct1": -0.354297,
+      "pct5": -1.090204,
+      "pct10": 3.078615,
+      "rvol": 0.73
+    },
+    {
+      "symbol": "XLRE",
+      "name": "房地产",
+      "close": 44.189999,
+      "amount": 3.13,
+      "pct1": -0.383233,
+      "pct5": 1.144427,
+      "pct10": 4.074422,
+      "rvol": 0.97
+    },
+    {
+      "symbol": "XLU",
+      "name": "公用事业",
+      "close": 44.16,
+      "amount": 7.91,
+      "pct1": -0.562936,
+      "pct5": 1.377407,
+      "pct10": 3.443432,
+      "rvol": 0.82
+    },
+    {
+      "symbol": "XLE",
+      "name": "能源",
+      "close": 62.490002,
+      "amount": 15.17,
+      "pct1": -0.667618,
+      "pct5": 0.433945,
+      "pct10": 3.272192,
+      "rvol": 0.8
+    },
+    {
+      "symbol": "XLB",
+      "name": "材料",
+      "close": 51.720001,
+      "amount": 6.23,
+      "pct1": -1.654305,
+      "pct5": -0.231479,
+      "pct10": 6.992141,
+      "rvol": 1.06
+    },
+    {
+      "symbol": "XLY",
+      "name": "可选消费",
+      "close": 117.330002,
+      "amount": 10.81,
+      "pct1": -2.184239,
+      "pct5": -2.460719,
+      "pct10": 4.330431,
+      "rvol": 1.09
+    },
+    {
+      "symbol": "XLI",
+      "name": "工业",
+      "close": 166.910004,
+      "amount": 14.47,
+      "pct1": -2.191615,
+      "pct5": -0.023955,
+      "pct10": 6.740429,
+      "rvol": 1.01
+    },
+    {
+      "symbol": "XLK",
+      "name": "科技",
+      "close": 157.229996,
+      "amount": 19.53,
+      "pct1": -2.226231,
+      "pct5": -2.854501,
+      "pct10": 5.516409,
+      "rvol": 0.78
+    }
+  ],
+  "themes": [
+    {
+      "symbol": "KWEB",
+      "name": "中概互联",
+      "close": 21.51,
+      "amount": 6.06,
+      "pct1": 2.185278,
+      "pct5": -1.465871,
+      "pct10": 3.812746,
+      "rvol": 1.1
+    },
+    {
+      "symbol": "TLT",
+      "name": "长期美债",
+      "close": 80.629997,
+      "amount": 16.8,
+      "pct1": 0.149044,
+      "pct5": -1.079628,
+      "pct10": -1.006752,
+      "rvol": 0.54
+    },
+    {
+      "symbol": "GLD",
+      "name": "黄金",
+      "close": 346.380005,
+      "amount": 28.98,
+      "pct1": -0.152777,
+      "pct5": 4.284212,
+      "pct10": 7.281572,
+      "rvol": 0.76
+    },
+    {
+      "symbol": "ITA",
+      "name": "国防军工",
+      "close": 71.940002,
+      "amount": 1.14,
+      "pct1": -1.681011,
+      "pct5": 1.053519,
+      "pct10": 8.71997,
+      "rvol": 0.78
+    },
+    {
+      "symbol": "XBI",
+      "name": "生物科技",
+      "close": 161.600006,
+      "amount": 11.29,
+      "pct1": -1.756945,
+      "pct5": 0.836149,
+      "pct10": 15.280364,
+      "rvol": 0.81
+    },
+    {
+      "symbol": "URA",
+      "name": "核电铀矿",
+      "close": 29.58,
+      "amount": 0.9,
+      "pct1": -1.825421,
+      "pct5": -0.871314,
+      "pct10": 10.41433,
+      "rvol": 0.6
+    },
+    {
+      "symbol": "IGV",
+      "name": "软件",
+      "close": 98.760002,
+      "amount": 8.99,
+      "pct1": -2.140305,
+      "pct5": 0.010129,
+      "pct10": 7.746016,
+      "rvol": 1.04
+    },
+    {
+      "symbol": "IBIT",
+      "name": "比特币现货",
+      "close": 26.959999,
+      "amount": 36.56,
+      "pct1": -2.141561,
+      "pct5": -18.104494,
+      "pct10": -18.352518,
+      "rvol": 1.86
+    },
+    {
+      "symbol": "ARKK",
+      "name": "创新成长",
+      "close": 70.199997,
+      "amount": 2.3,
+      "pct1": -2.486458,
+      "pct5": -1.776975,
+      "pct10": 9.311734,
+      "rvol": 0.51
+    },
+    {
+      "symbol": "SMH",
+      "name": "半导体",
+      "close": 423.320007,
+      "amount": 37.48,
+      "pct1": -3.963339,
+      "pct5": -5.765548,
+      "pct10": 5.81413,
+      "rvol": 0.71
+    }
+  ],
+  "winners": [
+    {
+      "symbol": "COIN",
+      "name": "Coinbase",
+      "pct1": 7.917218,
+      "amount": 15.04,
+      "rvol": 1.58,
+      "sector": "Financials"
+    },
+    {
+      "symbol": "CHTR",
+      "name": "Charter Communications",
+      "pct1": 6.474158,
+      "amount": 7.13,
+      "rvol": 1.3,
+      "sector": "Communication Services"
+    },
+    {
+      "symbol": "DASH",
+      "name": "DoorDash",
+      "pct1": 5.367873,
+      "amount": 8.92,
+      "rvol": 0.99,
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "symbol": "DXCM",
+      "name": "Dexcom",
+      "pct1": 5.11584,
+      "amount": 6.24,
+      "rvol": 1.8,
+      "sector": "Health Care"
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "NVDA",
+      "name": "Nvidia",
+      "pct1": -5.720051,
+      "amount": 428.44,
+      "rvol": 0.86,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "TSLA",
+      "name": "Tesla, Inc.",
+      "pct1": -10.356751,
+      "amount": 269.25,
+      "rvol": 2.29,
+      "sector": "Consumer Discretionary"
+    },
+    {
+      "symbol": "MU",
+      "name": "Micron Technology",
+      "pct1": -6.733787,
+      "amount": 205.66,
+      "rvol": 0.83,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "SNDK",
+      "name": "Sandisk",
+      "pct1": -11.350768,
+      "amount": 105.97,
+      "rvol": 0.96,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "CRWD",
+      "name": "CrowdStrike",
+      "pct1": -8.170288,
+      "amount": 33.67,
+      "rvol": 1.08,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "GEV",
+      "name": "GE Vernova",
+      "pct1": -6.845651,
+      "amount": 30.41,
+      "rvol": 1.03,
+      "sector": "Industrials"
+    },
+    {
+      "symbol": "BE",
+      "name": "Bloom Energy",
+      "pct1": -9.391671,
+      "amount": 28.87,
+      "rvol": 0.81,
+      "sector": "Industrials"
+    },
+    {
+      "symbol": "DELL",
+      "name": "Dell Technologies",
+      "pct1": -5.921108,
+      "amount": 27.23,
+      "rvol": 0.78,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "CRWV",
+      "name": "CoreWeave, Inc. Class A Common Stock",
+      "pct1": -5.652898,
+      "amount": 26.48,
+      "rvol": 0.82,
+      "sector": "Information Technology"
+    },
+    {
+      "symbol": "NBIS",
+      "name": "Nebius Group N.V. Class A Ordinary Shares",
+      "pct1": -7.811119,
+      "amount": 19.4,
+      "rvol": 0.61,
+      "sector": "Information Technology"
+    }
+  ]
+}
