@@ -1,0 +1,50 @@
+name: 美股历史回补
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 起始美东日期 YYYYMMDD，留空取最近 60 个已收盘交易日
+        type: string
+      end:
+        description: 结束美东日期 YYYYMMDD
+        type: string
+      refresh:
+        description: 重新核验已有 V2 归档
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: us-daily-report-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-us.txt
+      - run: python -m pip install -r requirements-us.txt
+      - name: 回补交易日
+        id: collect
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          REFRESH: ${{ inputs.refresh }}
+        run: |
+          args=()
+          if [[ -n "$START" ]]; then args+=(--start "$START"); fi
+          if [[ -n "$END" ]]; then args+=(--end "$END"); fi
+          if [[ "$REFRESH" == true ]]; then args+=(--refresh); fi
+          python -m src_us.backfill "${args[@]}"
+      - name: 保存已完成的交易日
+        if: ${{ !cancelled() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure') }}
+        run: bash src_us/publish.sh

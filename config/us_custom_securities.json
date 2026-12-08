@@ -1,0 +1,652 @@
+{
+  "as_of": "2026-12-06",
+  "sources": [
+    "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt",
+    "https://www.ishares.com/us/products/239714/ishares-russell-3000-etf/latest-holdings.csv",
+    "https://www.ishares.com/us/products/239600/ishares-msci-acwi-etf/latest-holdings.csv",
+    "https://www.ishares.com/us/products/239627/ishares-msci-eafe-smallcap-etf/latest-holdings.csv",
+    "https://www.ishares.com/us/products/239724/ishares-core-sp-total-us-stock-market-etf/latest-holdings.csv",
+    "https://www.spglobal.com/spdji/en/documents/indexnews/announcements/20210312-1336159/1336159_2021-03-12compositereview-pr.pdf"
+  ],
+  "stocks": {
+    "AAOI": {
+      "name": "Applied Optoelectronics, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ACLS": {
+      "name": "Axcelis Technologies, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ACN": {
+      "name": "Accenture plc Class A Ordinary Shares (Ireland)",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "ADBE": {
+      "name": "Adobe Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AKAM": {
+      "name": "Akamai Technologies, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ALAB": {
+      "name": "Astera Labs, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AMAT": {
+      "name": "Applied Materials, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AMD": {
+      "name": "Advanced Micro Devices, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AMGN": {
+      "name": "Amgen Inc.",
+      "exchange": "Q",
+      "sector": "Health Care"
+    },
+    "AMKR": {
+      "name": "Amkor Technology, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AMZN": {
+      "name": "Amazon.com, Inc.",
+      "exchange": "Q",
+      "sector": "Consumer Discretionary"
+    },
+    "ANET": {
+      "name": "Arista Networks, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "APLD": {
+      "name": "Applied Digital Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "APP": {
+      "name": "Applovin Corporation",
+      "exchange": "Q",
+      "sector": "Communication Services"
+    },
+    "ARM": {
+      "name": "Arm Holdings plc",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ASML": {
+      "name": "ASML Holding N.V.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ASTS": {
+      "name": "AST SpaceMobile, Inc.",
+      "exchange": "Q",
+      "sector": "Communication Services"
+    },
+    "ASX": {
+      "name": "ASE Technology Holding Co., Ltd. American Depositary Shares (each representing Two Common Shares) ",
+      "exchange": "N",
+      "sector": "Financials"
+    },
+    "AVAV": {
+      "name": "AeroVironment, Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "AVGO": {
+      "name": "Broadcom Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "AXTI": {
+      "name": "AXT Inc",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "BA": {
+      "name": "Boeing Company (The) Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "BE": {
+      "name": "Bloom Energy Corporation Class A Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "BWXT": {
+      "name": "BWX Technologies, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "CAMT": {
+      "name": "Camtek Ltd.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "CCJ": {
+      "name": "Cameco Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Energy"
+    },
+    "CEG": {
+      "name": "Constellation Energy Corporation",
+      "exchange": "Q",
+      "sector": "Utilities"
+    },
+    "CHKP": {
+      "name": "Check Point Software Technologies Ltd.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "CIEN": {
+      "name": "Ciena Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "CIFR": {
+      "name": "Cipher Digital Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "CLSK": {
+      "name": "CleanSpark, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "COHR": {
+      "name": "Coherent Corp. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "COIN": {
+      "name": "Coinbase Global, Inc.",
+      "exchange": "Q",
+      "sector": "Financials"
+    },
+    "CRDO": {
+      "name": "Credo Technology Group Holding Ltd",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "CRM": {
+      "name": "Salesforce, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "CRWD": {
+      "name": "CrowdStrike Holdings, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "CRWV": {
+      "name": "CoreWeave, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "DDOG": {
+      "name": "Datadog, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "DELL": {
+      "name": "Dell Technologies Inc. Class C Common Stock ",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "DNN": {
+      "name": "Denison Mines Corp Ordinary Shares (Canada)",
+      "exchange": "A",
+      "sector": "Energy",
+      "sector_source": "https://www.spglobal.com/spdji/en/documents/indexnews/announcements/20210312-1336159/1336159_2021-03-12compositereview-pr.pdf",
+      "sector_source_date": "2021-03-12"
+    },
+    "EME": {
+      "name": "EMCOR Group, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "ENTG": {
+      "name": "Entegris, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ETN": {
+      "name": "Eaton Corporation, PLC Ordinary Shares",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "FLY": {
+      "name": "Firefly Aerospace Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "FN": {
+      "name": "Fabrinet Ordinary Shares",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "FTNT": {
+      "name": "Fortinet, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "GD": {
+      "name": "General Dynamics Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "GE": {
+      "name": "GE Aerospace Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "GEV": {
+      "name": "GE Vernova Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "GFS": {
+      "name": "GlobalFoundries Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "GLW": {
+      "name": "Corning Incorporated Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "GOOGL": {
+      "name": "Alphabet Inc.",
+      "exchange": "Q",
+      "sector": "Communication Services"
+    },
+    "HII": {
+      "name": "Huntington Ingalls Industries, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "HPE": {
+      "name": "Hewlett Packard Enterprise Company Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "HUBB": {
+      "name": "Hubbell Inc Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "HUT": {
+      "name": "Hut 8 Corp.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "IBM": {
+      "name": "International Business Machines Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "INTC": {
+      "name": "Intel Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "IONQ": {
+      "name": "IonQ, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "IRDM": {
+      "name": "Iridium Communications Inc",
+      "exchange": "Q",
+      "sector": "Communication Services"
+    },
+    "IREN": {
+      "name": "IREN Limited",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ISRG": {
+      "name": "Intuitive Surgical, Inc.",
+      "exchange": "Q",
+      "sector": "Health Care"
+    },
+    "KLAC": {
+      "name": "KLA Corporation ",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "KTOS": {
+      "name": "Kratos Defense & Security Solutions, Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "LEU": {
+      "name": "Centrus Energy Corp. Class A Common Stock",
+      "exchange": "N",
+      "sector": "Energy"
+    },
+    "LHX": {
+      "name": "L3Harris Technologies, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "LITE": {
+      "name": "Lumentum Holdings Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "LLY": {
+      "name": "Eli Lilly and Company Common Stock",
+      "exchange": "N",
+      "sector": "Health Care"
+    },
+    "LMT": {
+      "name": "Lockheed Martin Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "LRCX": {
+      "name": "Lam Research Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "LUNR": {
+      "name": "Intuitive Machines, Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "MARA": {
+      "name": "MARA Holdings, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "META": {
+      "name": "Meta Platforms, Inc.",
+      "exchange": "Q",
+      "sector": "Communication Services"
+    },
+    "MRNA": {
+      "name": "Moderna, Inc.",
+      "exchange": "Q",
+      "sector": "Health Care"
+    },
+    "MRVL": {
+      "name": "Marvell Technology, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "MSFT": {
+      "name": "Microsoft Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "MSTR": {
+      "name": "Strategy Inc",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "MU": {
+      "name": "Micron Technology, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "NBIS": {
+      "name": "Nebius Group N.V.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "NNE": {
+      "name": "Nano Nuclear Energy Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "NOC": {
+      "name": "Northrop Grumman Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "NOW": {
+      "name": "ServiceNow, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "NRG": {
+      "name": "NRG Energy, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Utilities"
+    },
+    "NTAP": {
+      "name": "NetApp, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "NVDA": {
+      "name": "NVIDIA Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "NVO": {
+      "name": "Novo Nordisk A/S Common Stock",
+      "exchange": "N",
+      "sector": "Health Care"
+    },
+    "NXE": {
+      "name": "Nexgen Energy Ltd. Common Shares",
+      "exchange": "N",
+      "sector": "Energy",
+      "sector_source": "https://www.spglobal.com/spdji/en/documents/indexnews/announcements/20210312-1336159/1336159_2021-03-12compositereview-pr.pdf",
+      "sector_source_date": "2021-03-12"
+    },
+    "OKLO": {
+      "name": "Oklo Inc. Class A common stock",
+      "exchange": "N",
+      "sector": "Utilities"
+    },
+    "OKTA": {
+      "name": "Okta, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ONDS": {
+      "name": "Ondas Inc",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ONTO": {
+      "name": "Onto Innovation Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "ORCL": {
+      "name": "Oracle Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "P": {
+      "name": "Everpure, Inc. Class A common stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "PANW": {
+      "name": "Palo Alto Networks, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "PL": {
+      "name": "Planet Labs PBC Class A Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "PLTR": {
+      "name": "Palantir Technologies Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "POWL": {
+      "name": "Powell Industries, Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "PWR": {
+      "name": "Quanta Services, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "QBTS": {
+      "name": "D-Wave Quantum Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "QCOM": {
+      "name": "QUALCOMM Incorporated",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "QUBT": {
+      "name": "Quantum Computing Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "RCAT": {
+      "name": "Red Cat Holdings, Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "RDW": {
+      "name": "Redwire Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "RGTI": {
+      "name": "Rigetti Computing, Inc. ",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "RIOT": {
+      "name": "Riot Platforms, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "RKLB": {
+      "name": "Rocket Lab Corporation",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "ROK": {
+      "name": "Rockwell Automation, Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "RTX": {
+      "name": "RTX Corporation Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "S": {
+      "name": "SentinelOne, Inc. Class A Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "SMCI": {
+      "name": "Super Micro Computer, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "SMR": {
+      "name": "NuScale Power Corporation Class A Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "SNDK": {
+      "name": "Sandisk Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "SNOW": {
+      "name": "Snowflake Inc. Common Stock",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "STX": {
+      "name": "Seagate Technology Holdings PLC",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "SYM": {
+      "name": "Symbotic Inc.",
+      "exchange": "Q",
+      "sector": "Industrials"
+    },
+    "TER": {
+      "name": "Teradyne, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "TLN": {
+      "name": "Talen Energy Corporation",
+      "exchange": "Q",
+      "sector": "Utilities"
+    },
+    "TSLA": {
+      "name": "Tesla, Inc. ",
+      "exchange": "Q",
+      "sector": "Consumer Discretionary"
+    },
+    "TSM": {
+      "name": "Taiwan Semiconductor Manufacturing Company Ltd.",
+      "exchange": "N",
+      "sector": "Information Technology"
+    },
+    "UEC": {
+      "name": "Uranium Energy Corp. Common Stock",
+      "exchange": "A",
+      "sector": "Energy"
+    },
+    "UUUU": {
+      "name": "Energy Fuels Inc Ordinary Shares (Canada)",
+      "exchange": "A",
+      "sector": "Energy"
+    },
+    "VKTX": {
+      "name": "Viking Therapeutics, Inc.",
+      "exchange": "Q",
+      "sector": "Health Care"
+    },
+    "VRT": {
+      "name": "Vertiv Holdings, LLC Class A Common Stock",
+      "exchange": "N",
+      "sector": "Industrials"
+    },
+    "VST": {
+      "name": "Vistra Corp. Common Stock",
+      "exchange": "N",
+      "sector": "Utilities"
+    },
+    "WDC": {
+      "name": "Western Digital Corporation",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "WULF": {
+      "name": "TeraWulf Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    },
+    "ZS": {
+      "name": "Zscaler, Inc.",
+      "exchange": "Q",
+      "sector": "Information Technology"
+    }
+  }
+}
