@@ -8,6 +8,30 @@ from statistics import fmean, median, pstdev
 from .collector import MACRO
 
 WINDOWS = (1, 3, 5, 10, 20)
+MIN_RANK_MEMBERS = 3
+
+
+def daily_ranking(prices):
+    """Rank complete, eligible baskets. Both four-place cutoffs include ties."""
+    order = sorted(prices, key=lambda key: (-prices[key], key))
+    ranks = {}
+    for index, key in enumerate(order):
+        ranks[key] = (
+            index + 1 if not index or prices[key] != prices[order[index - 1]] else ranks[order[index - 1]]
+        )
+    if len(order) < 8:
+        return ranks, [], []
+    top = [key for key in order if prices[key] >= prices[order[3]]]
+    bottom = [key for key in reversed(order) if prices[key] <= prices[order[-4]]]
+    return ranks, top, bottom
+
+
+def daily_signals(ranks, top, bottom):
+    return {key: int(key in top) - int(key in bottom) for key in ranks} if len(ranks) >= 8 else {}
+
+
+def lead_frequency(signals):
+    return mean(signals) if len(signals) == 5 and None not in signals else None
 
 
 def rounded(value):
@@ -102,15 +126,13 @@ def build_paths(tape, cfg):
             amounts.append(sum(a) if len(a) == len(c["symbols"]) else None)
             breadth.append(sum(x > 0 for x in r) / len(r) * 100 if complete else None)
         paths[c["id"]] = {"returns": daily, "amounts": amounts, "breadth": breadth, "leading": []}
-    # Daily top/bottom four with tied boundary values. Partial baskets never enter the comparison.
+    # A complete daily return is available only when every configured member traded.
+    eligible_size = [c["id"] for c in cfg["chains"] if len(c["symbols"]) >= MIN_RANK_MEMBERS]
     for i in range(len(tape.sessions)):
-        valid = sorted(p["returns"][i] for p in paths.values() if p["returns"][i] is not None)
-        for p in paths.values():
-            x = p["returns"][i]
-            signal = None
-            if len(valid) >= 8 and x is not None:
-                signal = int(x >= valid[-4]) - int(x <= valid[3])
-            p["leading"].append(signal)
+        prices = {k: paths[k]["returns"][i] for k in eligible_size if paths[k]["returns"][i] is not None}
+        signals = daily_signals(*daily_ranking(prices))
+        for key, path in paths.items():
+            path["leading"].append(signals.get(key))
     return paths
 
 
@@ -180,7 +202,7 @@ def chain_row(c, path, i, stocks, qqq, spy):
     row["prior5"] = trailing(path["returns"], i - 1, 5)
     row["prior20"] = trailing(path["returns"], i - 1, 20)
     freq = path["leading"][max(0, i - 4) : i + 1]
-    row["lead_frequency"] = mean(freq) if len(freq) == 5 and None not in freq else None
+    row["lead_frequency"] = lead_frequency(freq)
     return row
 
 
@@ -228,7 +250,23 @@ def score_inputs(row):
 def sample_exclusion(row):
     if row["quality_status"] != "complete" or row["valid"] != row["expected"] or row["missing"]:
         return "incomplete_sample"
-    return "small_sample" if row["valid"] < 3 else None
+    return "small_sample" if row["valid"] < MIN_RANK_MEMBERS else None
+
+
+def rankable_returns(rows):
+    return {r["id"]: r["pct1"] for r in rows if sample_exclusion(r) is None and r["pct1"] is not None}
+
+
+def apply_rank_window(rows, sessions):
+    """Replace only the derived daily rank and five-session factor on archived rows."""
+    standings = [daily_ranking(rankable_returns(day_rows)) for day_rows in sessions]
+    signals = [daily_signals(*day) for day in standings]
+    current = standings[-1][0]
+    for row in rows:
+        key = row["id"]
+        row["ranks"]["1"] = current.get(key)
+        row["lead_frequency"] = lead_frequency([s.get(key) for s in signals])
+    return standings
 
 
 def score_exclusions(rows):
@@ -249,7 +287,12 @@ def score_exclusions(rows):
 
 
 def score(rows, cfg):
+    daily, _, _ = daily_ranking(rankable_returns(rows))
+    for r in rows:
+        r["ranks"]["1"] = daily.get(r["id"])
     for n in WINDOWS:
+        if n == 1:
+            continue
         values = sorted(
             r[f"pct{n}"] for r in rows if r[f"pct{n}"] is not None and r["quality_status"] == "complete"
         )

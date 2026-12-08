@@ -27,33 +27,53 @@ def parse_date(s):
         raise argparse.ArgumentTypeError("日期无效") from exc
 
 
-def publish_report(root,day=None):
-    paths=sorted((root/"data/us_daily").glob("????-??-??.json"))
-    history=[load(p) for p in paths[-10:-1]] + [report_day(paths[-1])]
-    latest=root/"us_latest_report.md"
-    generated=datetime.now(collector.BEIJING).strftime("%Y-%m-%d %H:%M:%S")
-    blocks=processor.report(history,generated,total=len(paths))
-    content=processor.markdown(blocks)
-    if latest.exists():
-        old=latest.read_text(encoding="utf-8")
-        old_day=re.search(r"^美股交易日期（美东）：(\d{4}-\d{2}-\d{2})$",old,re.M)
-        if old_day and old_day[1]>history[-1]["date"]:
+def render_report(paths, generated, destination=None):
+    history = [load(p) for p in paths[-10:-1]] + [report_day(paths[-1])]
+    blocks = processor.report(history, generated, total=len(paths))
+    content = processor.markdown(blocks)
+    if destination is None:
+        return blocks
+    if destination.exists():
+        old = destination.read_text(encoding="utf-8")
+        old_day = re.search(r"^美股交易日期（美东）：(\d{4}-\d{2}-\d{2})$", old, re.M)
+        if old_day and old_day[1] > history[-1]["date"]:
             raise ValueError("已发布的报告日期更新，请恢复对应归档")
-        stamp=re.search(r"^生成时间（北京时间）：(.+)$",old,re.M)
-        if stamp and content.replace("生成时间（北京时间）："+generated,stamp[0],1)==old:
-            content=old
-            blocks=processor.report(history,stamp[1],total=len(paths))
-    write(latest,content)
-    if day and history[-1]["date"]!=str(day):
-        selected=[p for p in paths if p.stem<=str(day)]
-        blocks=processor.report([load(p) for p in selected[-10:-1]] + [report_day(selected[-1])],generated,total=len(selected))
-    return blocks,history[-1]["date"]
+        stamp = re.search(r"^生成时间（北京时间）：(.+)$", old, re.M)
+        if stamp and content.replace("生成时间（北京时间）：" + generated, stamp[0], 1) == old:
+            content = old
+            blocks = processor.report(history, stamp[1], total=len(paths))
+    write(destination, content)
+    return blocks
 
 
-def run(target=None,dry_run=False,root=ROOT,now=None,defer_mail=False,*,membership_snapshot=None):
-    now=now or datetime.now(collector.ET)
-    day=target or now.astimezone(collector.ET).date()
-    sessions=collector.sessions_for(day,now)
+def publish_report(root, day=None):
+    paths = sorted((root / "data/us_daily").glob("????-??-??.json"))
+    newest = paths[-1]
+    latest_archive = load(newest)
+    latest = root / "us_latest_report.md"
+    generated = datetime.now(collector.BEIJING).strftime("%Y-%m-%d %H:%M:%S")
+    historical = None
+    if day and str(day) < newest.stem:
+        selected = [p for p in paths if p.stem <= str(day)]
+        dated = (
+            recalculated_path(selected[-1]).with_suffix(".md") if old_scoring(load(selected[-1])) else None
+        )
+        historical = render_report(selected, generated, dated)
+    # V1 published its own report. Preserve it while replaying earlier V2 archives.
+    if latest_archive["schema_version"] == 1 and latest.exists():
+        published = latest.read_text(encoding="utf-8").splitlines()
+        if f"美股交易日期（美东）：{newest.stem}" in published:
+            return historical or render_report(paths, generated), newest.stem
+    blocks = render_report(paths, generated, latest)
+    if old_scoring(latest_archive):
+        write(recalculated_path(newest).with_suffix(".md"), processor.markdown(blocks))
+    return historical or blocks, newest.stem
+
+
+def run(target=None, dry_run=False, root=ROOT, now=None, defer_mail=False, *, membership_snapshot=None):
+    now = now or datetime.now(collector.ET)
+    day = target or now.astimezone(collector.ET).date()
+    sessions = collector.sessions_for(day, now)
     if not sessions:
         return
     cfg=settings()

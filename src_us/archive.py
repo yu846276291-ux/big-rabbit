@@ -1,13 +1,15 @@
 """Versioned archives, conservative replacement, atomic publication."""
 
 from copy import deepcopy
+from datetime import date, timedelta
 from hashlib import sha256
 import json
 import os
 import tempfile
 from pathlib import Path
 
-from .analytics import score_composites, score_exclusions
+from .analytics import apply_rank_window, score_composites, score_exclusions
+from .collector import calendars
 from .settings import settings
 
 
@@ -116,6 +118,17 @@ def preserve(old, fresh):
                             and r["expected"] == new["expected"]
                         ):
                             protected.pop("score", None)
+                        if (
+                            reason == "small_sample"
+                            and r["expected"] == new["expected"]
+                            and new["lead_frequency"] is None
+                        ):
+                            # A complete one/two-stock basket is deliberately absent from daily rankings.
+                            protected.pop("lead_frequency", None)
+                            protected["score_inputs"] = {
+                                k: v for k, v in r["score_inputs"].items() if k != "lead_frequency"
+                            }
+                            protected["ranks"] = {k: v for k, v in r["ranks"].items() if k != "1"}
                 if missing_values(protected, new):
                     regression(r[id_field])
         if missing_values(old["risk"], fresh["risk"]) or missing_values(old["macro"], fresh["macro"]):
@@ -140,20 +153,51 @@ def source_hash(path):
     return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def recalculate(source, cfg):
-    original = load(source)
+def frequency_sessions(day):
+    sessions = calendars.get_calendar("NYSE").valid_days(day - timedelta(days=20), day)[-5:]
+    if len(sessions) != 5 or sessions[-1].date() != day:
+        raise ValueError(f"{day} 不是有效的五交易日窗口终点")
+    return sessions.date
+
+
+def replay_scores(source, original, weights):
     if original["schema_version"] != 2:
         raise ValueError(f"{source.name} 缺少 V2 产业链统计")
+    day = date.fromisoformat(original["date"])
+    window, baskets = [], []
+    for session in frequency_sessions(day):
+        path = source.with_name(f"{session}.json")
+        if not path.is_file():
+            raise ValueError(f"{day} 评分窗口缺少原始归档 {path.name}")
+        snapshot = original if session == day else load(path)
+        if snapshot["schema_version"] != 2 or not snapshot.get("industry_chains"):
+            raise ValueError(f"{path.name} 缺少产业链行情")
+        baskets.append(snapshot["industry_chains"])
+        window.append({"date": str(session), "source_sha256_lf": source_hash(path)})
     fresh = deepcopy(original)
-    score_composites(fresh["industry_chains"], cfg["weights"])
-    fresh["score_weights"] = dict(cfg["weights"])
-    fresh["source_archive_sha256_lf"] = source_hash(source)
+    for entry, (ranks, top, bottom) in zip(window, apply_rank_window(fresh["industry_chains"], baskets)):
+        entry.update(eligible_count=len(ranks), top=top, bottom=bottom)
+    score_composites(fresh["industry_chains"], weights)
+    fresh["score_weights"] = dict(weights)
+    fresh["lead_frequency_window"] = window
+    fresh["source_archive_sha256_lf"] = window[-1]["source_sha256_lf"]
+    return fresh
+
+
+def recalculate(source, cfg):
+    original = load(source)
+    fresh = replay_scores(source, original, cfg["weights"])
     dest = recalculated_path(source)
     preserve(original, fresh)
     if dest.exists():
         previous = load(dest)
         if previous.get("source_archive_sha256_lf") != fresh["source_archive_sha256_lf"]:
             raise ValueError(f"{source.name} 原始归档校验值已变化")
+        if "lead_frequency_window" in previous:
+            old_hashes = {d["date"]: d["source_sha256_lf"] for d in previous["lead_frequency_window"]}
+            new_hashes = {d["date"]: d["source_sha256_lf"] for d in fresh["lead_frequency_window"]}
+            if old_hashes != new_hashes:
+                raise ValueError(f"{source.name} 五日排名窗口的原始归档校验值已变化")
         preserve(previous, fresh)
     write(dest, serialize(fresh))
     return fresh
@@ -176,10 +220,10 @@ def report_day(source):
     preserve(original, revised)
     # Verify all scores against the immutable observations, including qualified
     # baskets whose legacy scores are numeric but use the wrong peer group.
-    expected = deepcopy(original["industry_chains"])
-    score_composites(expected, revised["score_weights"])
-    if {r["id"]: r["score"] for r in expected} != {
-        r["id"]: r["score"] for r in revised["industry_chains"]
-    }:
-        raise ValueError(f"{dest.name} 重算评分与原始因子不一致")
+    expected = replay_scores(source, original, revised["score_weights"])
+    if (
+        expected["lead_frequency_window"] != revised.get("lead_frequency_window")
+        or expected["industry_chains"] != revised["industry_chains"]
+    ):
+        raise ValueError(f"{dest.name} 重算排名或评分与五日原始归档不一致")
     return revised

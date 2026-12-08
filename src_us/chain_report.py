@@ -1,8 +1,10 @@
 """V2 blocks shared by the Markdown report and HTML email."""
 
 from copy import deepcopy
+from datetime import date
 
-from .analytics import score_composites
+from .analytics import apply_rank_window, score_composites
+from .archive import frequency_sessions
 from .settings import settings
 
 FACTOR_NAMES = {
@@ -66,9 +68,35 @@ def sections(history, fmt):
         cfg = settings()
         weights = cfg["weights"]
         chains = deepcopy(chains)
+        if any("score_eligible" not in r for r in chains):
+            past = {v["date"]: v.get("industry_chains", []) for v in history}
+            sessions = frequency_sessions(date.fromisoformat(d["date"]))
+            apply_rank_window(chains, [past.get(str(day), []) for day in sessions])
         score_composites(chains, weights)
     if "source_archive_sha256_lf" in d:
         blocks.append(("p", f"本期评分取自 data/us_recalculated/{d['date']}.json，行情取自同日原始归档。"))
+    blocks.append(
+        (
+            "p",
+            "前四/后四净频率只比较当天成分完整且有效股至少 3 只的产业链。"
+            "合格产业链至少 8 条时，按日涨幅取前四和后四，边界含并列。"
+            "前四记 +1、后四记 −1，同时入两榜则相抵。连续五个交易日信号齐全才取均值。",
+        )
+    )
+    if d.get("lead_frequency_window"):
+        table(
+            "五个交易日的产业链日排名",
+            ["交易日", "合格数", "涨幅前四（含并列）", "涨幅后四（含并列）"],
+            [
+                [
+                    v["date"],
+                    v["eligible_count"],
+                    "、".join(by_id.get(k, k) for k in v["top"]) or "暂缺",
+                    "、".join(by_id.get(k, k) for k in v["bottom"]) or "暂缺",
+                ]
+                for v in d["lead_frequency_window"]
+            ],
+        )
     blocks.append(
         (
             "p",
@@ -108,6 +136,7 @@ def sections(history, fmt):
         "上涨占比 %",
         "成交额 亿美元",
         "成交活跃倍数",
+        "5日净频率",
         "评分",
         "状态",
     ]
@@ -121,6 +150,7 @@ def sections(history, fmt):
             fmt(r["breadth"]),
             fmt(r["amount"]),
             fmt(r["activity"]),
+            fmt(r["lead_frequency"]) if r["lead_frequency"] is not None else "—",
             score_text,
             r["state"],
         ]

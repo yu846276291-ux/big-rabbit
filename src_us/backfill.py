@@ -59,7 +59,11 @@ def backfill(start=None, end=None, refresh=False, root=ROOT, now=None, download=
             path = folder / f"{d}.json"
             old = load(path) if path.exists() else None
             if old and old_scoring(old):
-                recalculate(path, cfg)
+                try:
+                    recalculate(path, cfg)
+                except ValueError as exc:
+                    errors.append(str(d))
+                    logging.error("%s", exc)
                 continue
             if old and old["schema_version"] == 2:
                 plans[d] = archived_plan(old, cfg)
