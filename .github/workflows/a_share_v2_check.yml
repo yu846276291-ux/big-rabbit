@@ -1,0 +1,51 @@
+name: A股逐股研究验收
+on:
+  pull_request:
+    paths:
+      - 'src/*.py'
+      - 'config/a_share*.json'
+      - 'data/equity_*/**'
+      - 'data/a_share_*/**'
+      - 'tests/test_equity*.py'
+      - '.github/workflows/a_share_v2_check.yml'
+      - '.github/workflows/daily_report.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-us.txt
+      - run: python -m pip install -r requirements.txt -r requirements-us.txt
+      - run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT python -m unittest discover -s tests -v
+      - name: 独立临时目录实采已归档交易日
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from collector import SHANGHAI
+          from equity_pipeline import collect_range
+          from equity_store import quality_path
+          day = sorted(Path("data/equity_daily").glob("????-??-??.jsonl.gz"))[-1].name[:10]
+          with TemporaryDirectory() as directory:
+              root = Path(directory)
+              if collect_range(root, [day], datetime.now(SHANGHAI).date()):
+                  raise RuntimeError("真实个股归档失败")
+              q = json.loads(quality_path(root,day).read_bytes())
+              v = q["verification"]
+              print(day, "名录",q["universe_count"], "有效",q["active"],"独立核验",v["observed"],"/",v["target"],"已比字段通过",v["passed"])
+              if q["quote_coverage"] < .95 or v["observed"] < 50:
+                  raise RuntimeError("行情或独立核验覆盖不足")
+          PY

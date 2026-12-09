@@ -87,9 +87,9 @@ def observations(raw, needed):
     note("本次接口返回：" + "；".join(messages))
 
 
-def publish_report(history, stamp, latest, calendar):
+def publish_report(history, stamp, latest, calendar, extra=()):
     def blocks(stamp):
-        return report(history, len(history), stamp, calendar)
+        return report(history, len(history), stamp, calendar) + list(extra)
     result = blocks(stamp)
     content = markdown(result)
     if latest.exists():
@@ -119,7 +119,7 @@ def load_history(folder, calendar):
     return history
 
 
-def process(day, today, calendar, root, dry_run, force, defer_mail):
+def process(day, today, calendar, root, dry_run, force, defer_mail, with_equity=False):
     folder = root / "data/daily"
     path = folder / f"{day}.json"
     latest = root / "latest_report.md"
@@ -158,8 +158,29 @@ def process(day, today, calendar, root, dry_run, force, defer_mail):
         atomic_write(path, json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
     history = load_history(folder, calendar)
     stamp = clock().strftime("%Y-%m-%d %H:%M:%S")
-    blocks, changed = publish_report(history, stamp, latest, calendar)
-    if not needed and report_ok and not changed and not dry_run:
+    extra = []
+    issue = None
+    if with_equity:
+        from equity_pipeline import collect_range
+        from equity_report import blocks as equity_blocks
+        from equity_research import analyse
+        try:
+            if collect_range(root, [day], today, refresh=force, calendar=calendar):
+                raise DataError("个股归档待补采")
+            analyse(root, calendar, day, daily=True)
+            if history[-1]["date"] != str(day):
+                newest = datetime.fromisoformat(history[-1]["date"]).date()
+                if (root / "data/equity_daily" / f"{newest}.jsonl.gz").exists():
+                    analyse(root, calendar, newest, daily=True)
+        except Exception as exc:
+            issue = "个股模块待补采 " + type(exc).__name__
+            note(issue)
+        extra = equity_blocks(root, history[-1]["date"], issue=issue)
+    elif (root / "data/equity_quality" / (history[-1]["date"] + ".json")).is_file():
+        from equity_report import blocks as equity_blocks
+        extra = equity_blocks(root, history[-1]["date"])
+    blocks, changed = publish_report(history, stamp, latest, calendar, extra)
+    if not issue and not needed and report_ok and not changed and not dry_run:
         note("已完成跳过，归档和报告正文均已核验")
         status(snapshot)
         return "skipped"
@@ -167,6 +188,8 @@ def process(day, today, calendar, root, dry_run, force, defer_mail):
         if history[-1]["date"] != str(day):
             earlier = [d for d in history if d["date"] <= str(day)]
             blocks = report(earlier, len(earlier), stamp, calendar)
+            if with_equity:
+                blocks += equity_blocks(root, str(day), issue=issue)
         html = render_html(blocks)
         if dry_run:
             atomic_write(root / "output/preview.html", html)
@@ -181,10 +204,10 @@ def process(day, today, calendar, root, dry_run, force, defer_mail):
     output("published", "true")
     note(f"报告已生成，数据日期 {history[-1]['date']}")
     complete = all(status(snapshot).values())
-    return "complete" if complete else "partial"
+    return "complete" if complete and not issue else "partial"
 
 
-def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False):
+def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False, with_equity=False):
     now = clock()
     day = target or now.date()
     note(f"触发方式 {os.getenv('GITHUB_EVENT_NAME', 'local')}，目标日期 {day}，采集启动 {now:%Y-%m-%d %H:%M:%S}（北京时间）")
@@ -201,7 +224,7 @@ def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False):
         if day == calendar[0]:
             raise DataError("缺少上一交易日")
         with archive_lock(root):
-            return process(day, now.date(), calendar, root, dry_run, force, defer_mail)
+            return process(day, now.date(), calendar, root, dry_run, force, defer_mail, with_equity)
     except Exception as exc:
         note(f"运行失败，需检查或补采（{type(exc).__name__}）")
         raise
@@ -215,10 +238,11 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="生成本地报告及 HTML 预览，跳过邮件")
     parser.add_argument("--force", action="store_true", help="重新请求全部模块，保留已有有效数据")
     parser.add_argument("--defer-mail", action="store_true", help="Actions 推送成功后再投递已预留邮件")
+    parser.add_argument('--with-equity', action='store_true', help='采集逐股归档并生成研究附录')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        run(args.date, args.dry_run, force=args.force, defer_mail=args.defer_mail)
+        run(args.date, args.dry_run, force=args.force, defer_mail=args.defer_mail, with_equity=args.with_equity)
     except Exception as exc:
         logging.error("运行失败：%s", type(exc).__name__)
         return 1

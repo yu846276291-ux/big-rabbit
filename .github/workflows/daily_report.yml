@@ -60,19 +60,20 @@ jobs:
           MAIL_CONFIGURED: ${{ secrets.SMTP_HOST != '' && secrets.SMTP_PORT != '' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != '' && secrets.MAIL_TO != '' }}
         run: |
           git pull --ff-only origin main
-          args=(--defer-mail)
+          args=(--defer-mail --with-equity)
           if [[ -n "$REPORT_DATE" ]]; then args+=(--date "$REPORT_DATE"); fi
           if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
           python src/main.py "${args[@]}"
       - name: 发布有实际变化的归档
         id: publish
-        if: steps.collect.outputs.published == 'true'
+        if: steps.collect.outcome == 'success'
         run: |
-          if [[ -z "$(git status --porcelain -- data/daily/ latest_report.md)" ]]; then
+          paths=(data/daily/ data/equity_daily/ data/equity_quality/ data/a_share_analysis/ latest_report.md)
+          if [[ -z "$(git status --porcelain -- "${paths[@]}")" ]]; then
             echo "归档和报告无内容变化，跳过提交" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git add -- data/daily/ latest_report.md
+          git add -- "${paths[@]}"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新 A 股收盘复盘"
           git push origin HEAD:main
           echo "pushed=true" >> "$GITHUB_OUTPUT"
