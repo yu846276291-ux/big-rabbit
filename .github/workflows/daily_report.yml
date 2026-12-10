@@ -52,12 +52,22 @@ jobs:
           printf 'github.event_name=%s\n' "$EVENT_NAME"
           printf 'github.event.schedule=%s\n' "${EVENT_SCHEDULE:-（无）}"
           date '+北京时间=%F %T %z'
+      - name: 检查邮件配置
+        id: smtp
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python src/mailer.py --check-config
       - name: 采集与归档
         id: collect
         env:
           REPORT_DATE: ${{ inputs.date }}
           FORCE: ${{ inputs.force }}
-          MAIL_CONFIGURED: ${{ secrets.SMTP_HOST != '' && secrets.SMTP_PORT != '' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != '' && secrets.MAIL_TO != '' }}
+          MAIL_CONFIGURED: ${{ steps.smtp.outputs.configured }}
+          MAIL_MISSING: ${{ steps.smtp.outputs.missing }}
         run: |
           git pull --ff-only origin main
           args=(--defer-mail --with-equity)
@@ -102,11 +112,25 @@ jobs:
           PUBLISH: ${{ steps.publish.outcome }}
           PUSHED: ${{ steps.publish.outputs.pushed }}
           MAIL: ${{ steps.mail.outcome }}
+          MAIL_STATUS: ${{ steps.collect.outputs.mail_status }}
           EQUITY_STATUS: ${{ steps.collect.outputs.equity_status }}
           EQUITY_REASON: ${{ steps.collect.outputs.equity_reason }}
         run: |
           echo "采集步骤 $COLLECT，发布步骤 $PUBLISH，本次推送 ${PUSHED:-false}，结束 $(date '+%F %T')（北京时间）" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "SMTP 步骤 $MAIL，逐股状态 ${EQUITY_STATUS:-未执行}，原因 ${EQUITY_REASON:-无}" | tee -a "$GITHUB_STEP_SUMMARY"
+          delivery=${MAIL_STATUS:-not_required}
+          if [[ "$delivery" == reserved ]]; then
+            case "$MAIL" in
+              success) delivery=success ;;
+              skipped) delivery=not_delivered ;;
+              *) delivery=delivery_failed ;;
+            esac
+          fi
+          echo "邮件状态 $delivery" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$delivery" in
+            success|not_required) ;;
+            *) echo "::error::邮件未完成（$delivery）"; exit 1 ;;
+          esac
           if [[ "$COLLECT" == success ]]; then
             case "$EQUITY_STATUS" in
               complete|skipped) ;;

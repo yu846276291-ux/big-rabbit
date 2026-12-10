@@ -19,6 +19,19 @@ from equity_quality import SINA, TENCENT, compare, gate_summary, quality_gate
 
 
 class GateTests(unittest.TestCase):
+    def test_report_separates_source_capabilities_and_differences(self):
+        clean = markdown(blocks(ROOT, "2026-11-26"))
+        for label, value in (("独立读取股票数 / 计划", "64/64"), ("可比股票通过数 / 可比股票数", "64/64"),
+                             ("可比字段通过数 / 可比字段数", "192/192"), ("四字段完整通过数 / 计划", "0/64")):
+            self.assertIn(f"| {label} | {value} |", clean)
+        self.assertIn("新浪历史日线不提供成交额", clean)
+        self.assertNotIn("部分核验字段未取得或有差异", clean)
+        self.assertNotIn("实际超差明细", clean)
+        self.assertIn("920175 volume 差值 -800000，允许 ±7715.686", markdown(blocks(ROOT, "2026-06-16")))
+        live = markdown(blocks(ROOT, "2026-12-09"))
+        self.assertIn("| 四字段完整通过数 / 计划 | 64/64 |", live)
+        self.assertNotIn("新浪历史日线不提供成交额", live)
+
     def evaluate(self, source, *, count=64, bad=0, missing=None, errors=()):
         checks = []
         for i in range(count):

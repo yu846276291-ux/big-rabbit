@@ -152,7 +152,13 @@ def process(day, today, calendar, root, dry_run, force, defer_mail, with_equity=
     if path.exists() and (previous is None or previous.get("schema_version") == 1):
         snapshot.setdefault("mail_delivery", "legacy_unknown")
     mail_ready = os.getenv("MAIL_CONFIGURED") == "true" if defer_mail else configured()
-    reserve = not dry_run and bool(needed) and mail_ready and not snapshot.get("mail_delivery")
+    mail_due = not dry_run and bool(needed) and not snapshot.get("mail_delivery")
+    reserve = mail_due and mail_ready
+    if defer_mail and mail_due:
+        output("mail_status", "reserved" if reserve else "configuration_missing")
+        if not mail_ready:
+            missing = os.getenv("MAIL_MISSING") or "请检查 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASS、MAIL_TO"
+            note(f"邮件状态 configuration_missing，SMTP 配置缺失：{missing}")
     if reserve:
         snapshot["mail_delivery"] = "reserved"
     if needed:

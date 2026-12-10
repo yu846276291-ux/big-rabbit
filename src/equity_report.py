@@ -1,6 +1,7 @@
 """Append report blocks using the same archive date and Markdown/HTML renderer as the legacy report."""
 
 import json
+from equity_quality import SINA, verification_gate
 
 from equity_sources import INDEX
 from equity_store import quality_path
@@ -173,6 +174,7 @@ def blocks(root, day, *, issue=None, on_problem=None, unavailable=False):
     heading("11. 数据质量")
     if q:
         v = q["verification"]
+        gate = verification_gate(v)
 
         def pct(x):
             return fmt(100 * x if x is not None else None)
@@ -193,21 +195,24 @@ def blocks(root, day, *, issue=None, on_problem=None, unavailable=False):
                     "自定义产业链有效成员（含重叠）",
                     f"{sum(r['valid'] for r in chains)}/{sum(r['expected'] for r in chains)}",
                 ],
-                [
-                    v["source"] + "独立核验",
-                    f"观测 {v['observed']}/{v['target']}，已比字段通过 {v['passed']}，四字段齐全通过 {v['full']}",
-                ],
+                ["独立核验来源", v["source"]],
+                ["独立读取股票数 / 计划", f"{gate['observed']}/{gate['target']}"],
+                ["可比股票通过数 / 可比股票数", f"{gate['passed']}/{gate['compared']}"],
+                ["可比字段通过数 / 可比字段数", f"{gate['passed_fields']}/{gate['fields']}"],
+                ["四字段完整通过数 / 计划", f"{gate['full']}/{gate['target']}"],
                 ["换手率有值", str(q.get("turnover_known", "暂缺"))],
                 ["核验时间", v["collected_at"]],
                 ["原始归档 SHA256", q["archive_sha256"]],
             ],
         )
         pending = [INDEX[k] for k in INDEX if not s.get("indices", {}).get(k)]
-        pending += q["failures"] + [
-            c["code"] + " " + ",".join(c["failed"]) for c in v["checks"] if c["failed"]
-        ]
-        if v["full"] < v["target"]:
-            pending.append("部分核验字段未取得或有差异")
+        if SINA in v["source"]:
+            out.append(("p", "新浪历史日线不提供成交额，该字段不参与新浪可比字段统计。"))
+        if gate["details"]:
+            table(["实际超差明细（独立读数减主行情）"], [[s] for s in gate["details"]])
+        pending += list(dict.fromkeys(q["failures"] + gate["reasons"]))
+        if gate["observed"] < gate["target"]:
+            pending.append(f"独立读数缺少 {gate['target'] - gate['observed']} 只")
         if q["concept_coverage"] is None:
             pending.append("当日旧版概念归档暂缺")
         elif q["concept_coverage"] < 1:
@@ -217,7 +222,7 @@ def blocks(root, day, *, issue=None, on_problem=None, unavailable=False):
             pending.append(f"行业未匹配 {q['universe_count'] - q['industry_known']} 只")
         if issue:
             pending.append(issue)
-        out.append(("p", "待补与差异 · " + ("；".join(pending) or "无")))
+        out.append(("p", "待补与差异 · " + ("；".join(pending) or ("见实际超差明细" if gate["details"] else "无"))))
     else:
         out.append(("p", issue or "独立质量记录待补采。"))
     return out

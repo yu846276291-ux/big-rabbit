@@ -41,9 +41,15 @@ th,td{text-align:left;border-bottom:1px solid #d8e2e1;padding:6px;overflow-wrap:
 </style></head><body><main>""" + "\n".join(parts) + "</main></body></html>\n"
 
 
+def missing_settings():
+    missing = [k for k in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS") if not os.getenv(k, "").strip()]
+    if not any(addr.strip() for addr in os.getenv("MAIL_TO", "").split(",")):
+        missing.append("MAIL_TO")
+    return missing
+
+
 def configured():
-    return all(os.environ.get(k, "").strip() for k in ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS")) and any(
-        addr.strip() for addr in os.environ.get("MAIL_TO", "").split(","))
+    return not missing_settings()
 
 
 def send(day, plain, rich):
@@ -74,6 +80,12 @@ if __name__ == "__main__":
     from datetime import date
     from pathlib import Path
 
+    if sys.argv[1:] == ["--check-config"]:
+        missing = missing_settings()
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            print("configured=" + ("false" if missing else "true"), file=out)
+            print("missing=" + ", ".join(missing), file=out)
+        raise SystemExit(0)
     target = date.fromisoformat(sys.argv[1])
     snapshot = json.loads(Path(f"data/daily/{target}.json").read_text(encoding="utf-8"))
     if snapshot.get("mail_delivery") != "reserved" or snapshot["date"] != str(target):

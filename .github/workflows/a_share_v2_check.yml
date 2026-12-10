@@ -25,7 +25,7 @@ jobs:
             requirements.txt
             requirements-us.txt
       - run: python -m pip install -r requirements.txt -r requirements-us.txt
-      - run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT python -m unittest discover -s tests -v
+      - run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT MAIL_TEST_SUMMARY="$GITHUB_STEP_SUMMARY" python -m unittest discover -s tests -v
       - name: 独立临时目录实采已归档交易日
         env:
           PYTHONPATH: src

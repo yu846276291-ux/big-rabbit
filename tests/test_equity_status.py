@@ -182,6 +182,73 @@ class ProductionTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "SMTP 配置不完整"):
                 runpy.run_path(str(ROOT / "src/mailer.py"), run_name="__main__")
 
+    def workflow_shell(self, step, **env):
+        flow = WORKFLOW.read_text(encoding="utf8").split(f"- name: {step}\n", 1)[1]
+        script = textwrap.dedent(flow.split("\n      - name:", 1)[0].split("run: |\n", 1)[1])
+        shell = shutil.which("bash") or str(Path(shutil.which("git")).resolve().parents[1] / "bin/bash.exe")
+        return subprocess.run([shell, "-eo", "pipefail", "-c", script], cwd=self.root,
+                              env=dict(os.environ, GITHUB_STEP_SUMMARY="job-summary", **env),
+                              capture_output=True)
+
+    def final_step(self, plan, outcome, expected, status):
+        result = self.workflow_shell("作业结果", COLLECT="success", PUBLISH="success", PUSHED="true",
+                                     MAIL_STATUS=plan, MAIL=outcome, EQUITY_STATUS="complete")
+        self.assertEqual(result.returncode, expected, result.stderr)
+        line = "邮件状态 " + status
+        self.assertIn(line, (self.root/"job-summary").read_text(encoding="utf8"))
+        if path := os.getenv("MAIL_TEST_SUMMARY"):
+            with open(path, "a", encoding="utf8") as f:
+                message = f"- 隔离验收 · {line}，投递步骤 {outcome}，生产最终步骤退出码 {expected}。"
+                print(message, flush=True)
+                print(message, file=f)
+
+    def test_missing_config_publishes_before_failure(self):
+        secrets = dict(SMTP_HOST="test.invalid", SMTP_PORT="465", SMTP_USER="placeholder",
+                       SMTP_PASS=" ", MAIL_TO=",")
+        with patch.dict(os.environ, secrets), patch.object(sys, "argv", ["mailer", "--check-config"]):
+            with self.assertRaises(SystemExit) as ctx:
+                runpy.run_path(str(ROOT / "src/mailer.py"), run_name="__main__")
+        self.assertEqual(ctx.exception.code, 0)
+        flags = self.outputs()
+        self.assertEqual(flags, {"configured": "false", "missing": "SMTP_PASS, MAIL_TO"})
+        with patch.dict(os.environ, dict(MAIL_CONFIGURED=flags["configured"], MAIL_MISSING=flags["missing"])):
+            self.assertEqual(self.cli(), 0)
+        out = self.outputs()
+        self.assertEqual(out["mail_status"], "configuration_missing")
+        self.assertNotIn("mail_date", out)
+        self.assertIn("SMTP_PASS, MAIL_TO", self.summary.read_text(encoding="utf8"))
+        self.assertFalse((self.root/"output/mail.html").exists())
+        # Push with the production step to an empty, private-to-this-test local bare repository.
+        self.enterContext(patch.dict(os.environ, dict(GIT_CONFIG_COUNT="0", GIT_CONFIG_GLOBAL=os.devnull,
+                                                      GIT_CONFIG_NOSYSTEM="1", GIT_ALLOW_PROTOCOL="file")))
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root)
+        git("init", "-q", "-b", "main")
+        git("init", "-q", "--bare", "test-origin.git")
+        git("remote", "add", "origin", str(self.root/"test-origin.git"))
+        published = self.workflow_shell("发布有实际变化的归档", GITHUB_OUTPUT="publish-output")
+        self.assertEqual(published.returncode, 0, published.stderr)
+        self.assertEqual(git("--git-dir=test-origin.git", "show", "main:latest_report.md").decode().splitlines(),
+                         (self.root/"latest_report.md").read_text(encoding="utf8").splitlines())
+        self.final_step(out["mail_status"], "skipped", 1, "configuration_missing")
+
+    def test_no_new_task_does_not_require_smtp(self):
+        self.assertEqual(self.cli(), 0)
+        self.out.write_text("", encoding="utf8")
+        with patch.dict(os.environ, {"MAIL_CONFIGURED": "false"}):
+            self.assertEqual(self.cli(), 0)
+        self.assertNotIn("mail_date", self.outputs())
+        self.final_step(self.outputs().get("mail_status", ""), "skipped", 0, "not_required")
+
+    def test_reserved_mail_outcomes_reach_final_step(self):
+        self.assertEqual(self.cli(), 0)
+        plan = self.outputs()["mail_status"]
+        self.deliver()
+        self.final_step(plan, "success", 0, "success")
+        with self.assertRaisesRegex(SystemExit, "邮件投递未确认"):
+            self.deliver(refuse=True)
+        self.final_step(plan, "failure", 1, "delivery_failed")
+
     def test_production_workflow_orders_delivery_and_checks_final_status(self):
         flow = WORKFLOW.read_text(encoding="utf8")
         self.assertLess(flow.index("id: publish"), flow.index("id: mail"))
