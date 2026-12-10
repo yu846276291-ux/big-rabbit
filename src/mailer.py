@@ -78,6 +78,8 @@ if __name__ == "__main__":
     snapshot = json.loads(Path(f"data/daily/{target}.json").read_text(encoding="utf-8"))
     if snapshot.get("mail_delivery") != "reserved" or snapshot["date"] != str(target):
         raise SystemExit("邮件尚未预留")
+    if not configured():
+        raise SystemExit("已预留邮件的 SMTP 配置不完整，投递未执行")
     try:
         send(snapshot, Path("output/mail.txt").read_text(encoding="utf-8"), Path("output/mail.html").read_text(encoding="utf-8"))
     except Exception as exc:

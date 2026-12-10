@@ -32,20 +32,45 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import os
           from datetime import datetime
           from pathlib import Path
           from tempfile import TemporaryDirectory
           from collector import SHANGHAI
           from equity_pipeline import collect_range
+          from equity_quality import gate_summary, quality_gate
           from equity_store import quality_path
           day = sorted(Path("data/equity_daily").glob("????-??-??.jsonl.gz"))[-1].name[:10]
+          def show(message):
+              print(message, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(message + "\n\n")
+
+          def assess(label, q):
+              try:
+                  gate = quality_gate(q)
+              except (KeyError, TypeError, ValueError) as exc:
+                  gate = quality_gate({"failures": ["核验明细无效 " + type(exc).__name__]})
+              show(label + "\n\n" + gate_summary(gate).replace("\n", "  \n"))
+              return gate["ok"]
+
+          # Frozen real Tencent observations and the historical Sina exceptions remain auditable.
+          passed = True
+          for p in sorted(Path("data/equity_quality").glob("2026-*.json")):
+              if not "2026-06-16" <= p.stem <= "2026-12-09":
+                  continue
+              q = json.loads(p.read_bytes())
+              v = q["verification"]
+              if v["full"] or any(c["failed"] for c in v["checks"]):
+                  passed = assess("归档回放 " + p.stem, q) and passed
           with TemporaryDirectory() as directory:
               root = Path(directory)
-              if collect_range(root, [day], datetime.now(SHANGHAI).date()):
-                  raise RuntimeError("真实个股归档失败")
-              q = json.loads(quality_path(root,day).read_bytes())
-              v = q["verification"]
-              print(day, "名录",q["universe_count"], "有效",q["active"],"独立核验",v["observed"],"/",v["target"],"已比字段通过",v["passed"])
-              if q["quote_coverage"] < .95 or v["observed"] < 50:
-                  raise RuntimeError("行情或独立核验覆盖不足")
+              try:
+                  failed = collect_range(root, [day], datetime.now(SHANGHAI).date())
+                  q = json.loads(quality_path(root, day).read_bytes())
+              except Exception as exc:
+                  failed = True
+                  q = {"failures": ["真实采集异常 " + type(exc).__name__]}
+              if not assess("临时目录联网实采 " + day, q) or failed or not passed:
+                  raise SystemExit("真实行情核验或历史回放未通过，见 Job Summary")
           PY

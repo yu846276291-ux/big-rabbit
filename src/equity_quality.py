@@ -55,13 +55,21 @@ def sample(rows, day, core):
     return list(picked.values())
 
 
-def compare(r, obs):
-    tolerance = {
+TENCENT = "腾讯带日期收盘快照"
+SINA = "新浪不复权日线"
+
+
+def tolerances(r):
+    return {
         "close": 0.011,
         "pct_chg": 0.031,
-        "amount": max(10000, (r["amount"] or 0) * 0.002),
-        "volume": max(100, (r["volume"] or 0) * 0.001),
+        "amount": max(10000, (r.get("amount") or 0) * 0.002),
+        "volume": max(100, (r.get("volume") or 0) * 0.001),
     }
+
+
+def compare(r, obs):
+    tolerance = tolerances(r)
     diffs = {
         k: round(obs[k] - r[k], 6) for k in tolerance if obs.get(k) is not None and r.get(k) is not None
     }
@@ -76,6 +84,94 @@ def compare(r, obs):
         if failed
         else ("verified" if len(diffs) == 4 else "partial" if diffs else "unverified"),
     )
+
+
+def verification_gate(v):
+    """Judge dated, per-stock observations, including V2 archives without saved tolerances."""
+    checks = v.get("checks", [])
+    target = v.get("target", 0)
+    reasons = list(v.get("errors", []))
+    details = []
+    per_source = defaultdict(int)
+    observed = passed = full = fields = bad_fields = bad_stocks = compared = 0
+    sina_compared = sina_passed = sina_fields = sina_bad = 0
+    for c in checks:
+        code, delta, ref = c["code"], c["delta"], c["reference"]
+        source = c.get("source", v["source"])
+        read = any(value is not None for value in ref.values())
+        observed += read
+        per_source[source] += read
+        compared += bool(delta)
+        fields += len(delta)
+        # Archived delta = secondary - primary. Use the same primary-based tolerance as compare().
+        primary = {k: ref[k] - d for k, d in delta.items()}
+        limits = tolerances(primary)
+        bad = set(c["failed"]) | {k for k, d in delta.items() if abs(d) > limits[k]}
+        for k in sorted(bad):
+            details.append(f"{code} {k} 差值 {delta[k]:+}，允许 ±{limits[k]:.12g}")
+        ok = bool(delta) and not bad
+        complete = ok and delta.keys() == limits.keys()
+        passed += ok
+        full += complete
+        bad_stocks += bool(bad)
+        bad_fields += len(bad)
+        if c.get("error"):
+            reasons.append(f"{code} 接口异常 {c['error']}")
+        if source == TENCENT:
+            if not complete:
+                missing = sorted(limits.keys() - delta.keys())
+                reasons.append(f"{code} 腾讯" + ("缺少 " + ",".join(missing) if missing else "字段超差"))
+        elif source == SINA:
+            sina_compared += bool(delta)
+            sina_passed += ok
+            sina_fields += len(delta)
+            sina_bad += len(bad)
+        else:
+            reasons.append(f"{code} 未识别核验来源 {source}")
+    if len({c["code"] for c in checks}) != target or len(checks) != target:
+        reasons.append("计划样本与唯一股票明细数量不符")
+    if observed < 50 or compared < 50:
+        reasons.append(f"独立读数 {observed}、可比股票 {compared}，最低各需 50 只")
+    if len(per_source) > 1:
+        for source, n in per_source.items():
+            if n < 50:
+                reasons.append(f"{source}独立读数 {n}/50，不跨来源拼足样本")
+    # 2026-06-16..12-09: 119 Sina days; 111 perfect, eight with one volume mismatch.
+    # Worst observed daily pass fractions: 63/64 stocks and 189/190 available fields.
+    if sina_compared and (sina_passed * 64 < sina_compared * 63
+                          or (sina_fields - sina_bad) * 190 < sina_fields * 189):
+        reasons.append("新浪低于历史单日门槛（可比股票 63/64、可比字段 189/190）")
+    reasons = list(dict.fromkeys(reasons))
+    return dict(source=v.get("source", "未取得"), target=target, observed=observed, compared=compared,
+                passed=passed, full=full, fields=fields, passed_fields=fields-bad_fields,
+                bad_stocks=bad_stocks, details=details, reasons=reasons, ok=not reasons)
+
+
+def quality_gate(q):
+    gate = verification_gate(q.get("verification", {}))
+    if (q.get("quote_coverage") or 0) < .95:
+        gate["reasons"].append("主行情有效报价覆盖率低于 95%")
+    if not q.get("verification"):
+        gate["reasons"].extend(q.get("failures") or ["缺少独立核验记录"])
+    gate["ok"] = not gate["reasons"]
+    return gate
+
+
+def gate_summary(g):
+    def rate(n, total):
+        return f"{n}/{total}（{n/total:.2%}）" if total else "0/0（无可比样本）"
+    verdict = "通过 · 满足来源门槛"
+    if g["details"]:
+        verdict += "，有超差记录，见上述明细"
+    if not g["ok"]:
+        verdict = "失败 · " + "；".join(g["reasons"])
+    return "\n".join([
+        f"独立核验来源 {g['source']}，目标 {g['target']}，成功读取 {g['observed']}。",
+        f"实际字段比对 {g['fields']} 项，通过 {rate(g['passed_fields'], g['fields'])}；"
+        f"可比股票通过 {rate(g['passed'], g['compared'])}；四字段齐全通过 {g['full']} 只。",
+        f"超差 {g['bad_stocks']} 只 / {len(g['details'])} 项。",
+        *g["details"], "最终判定 " + verdict,
+    ])
 
 
 def tencent(rows, day):
@@ -140,12 +236,20 @@ def sina(root, r, day, asof, previous):
     return obs
 
 
+def counts(checks):
+    observed = sum(any(value is not None for value in c["reference"].values()) for c in checks)
+    compared = sum(bool(c["delta"]) for c in checks)
+    passed = sum(c["status"] in ("partial", "verified") for c in checks)
+    return dict(observed=observed, passed=passed, full=sum(c["status"] == "verified" for c in checks),
+                pass_rate=passed / compared if compared else None)
+
+
 def verify(root, rows, day, today, core, previous=None):
     targets = sample(rows, day, core)
     errors = []
     fetch_time = clock()
     if day == today:
-        source = "腾讯带日期收盘快照"
+        source = TENCENT
         try:
             obs = tencent(targets, day)
         except Exception as exc:
@@ -153,7 +257,7 @@ def verify(root, rows, day, today, core, previous=None):
             obs = {}
         checks = [compare(r, obs.get(r["code"], {})) for r in targets]
     else:
-        source = "新浪不复权日线"
+        source = SINA
 
         def check(r):
             try:
@@ -166,17 +270,12 @@ def verify(root, rows, day, today, core, previous=None):
     for check in checks:
         if check.get("error"):
             errors.append(check["code"] + " " + check["error"])
-    observed = sum(bool(c["delta"]) for c in checks)
-    passed = sum(c["status"] in ("partial", "verified") for c in checks)
     return dict(
         check_version=2,
         source=source,
         collected_at=fetch_time,
         target=len(checks),
-        observed=observed,
-        passed=passed,
-        full=sum(c["status"] == "verified" for c in checks),
-        pass_rate=passed / observed if observed else None,
+        **counts(checks),
         checks=checks,
         errors=errors,
     )
@@ -210,10 +309,7 @@ def retain_checks(old, fresh):
                 collected_at=prev.get("collected_at", old["collected_at"]),
             )
     checks = fresh["checks"]
-    fresh["observed"] = sum(bool(c["delta"]) for c in checks)
-    fresh["passed"] = sum(c["status"] in ("verified", "partial") for c in checks)
-    fresh["full"] = sum(c["status"] == "verified" for c in checks)
-    fresh["pass_rate"] = fresh["passed"] / fresh["observed"] if fresh["observed"] else None
+    fresh.update(counts(checks))
     if all(fresh[k] == old.get(k) for k in ("source", "checks", "errors")):
         return old
     return reference_origin(fresh)

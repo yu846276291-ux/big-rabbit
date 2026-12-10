@@ -10,30 +10,41 @@ def fmt(value, digits=2):
     return "暂缺" if value is None else f"{value:.{digits}f}"
 
 
-def blocks(root, day, *, issue=None):
+def blocks(root, day, *, issue=None, on_problem=None, unavailable=False):
     path = root / "data/a_share_analysis" / f"{day}.json"
     quality = quality_path(root, day)
-    if not path.exists() and not quality.exists() and not issue:
+    if not path.exists() and not quality.exists() and not issue and not on_problem:
         return []
 
-    def load(p):
-        if not p.exists():
-            return {}
-        value = json.loads(p.read_bytes())
-        if value["date"] != day:
-            raise ValueError("附录归档日期不符")
-        return value
+    issues = [issue] if issue else []
 
-    try:
-        d, q = load(path), load(quality)
-        if q.get("status") == "failed":
-            issue = "；".join(q["failures"])
-            q = {}
-        if d and q and d["source_window"].get(day) != q["archive_sha256"]:
-            raise ValueError("数据质量与分析的原始哈希不同")
-    except (KeyError, ValueError, OSError):
-        d, q = {}, {}
-        issue = "附录日期或校验信息异常"
+    def problem(message):
+        issues.append(message)
+        if on_problem:
+            on_problem(message)
+
+    def load(p, label):
+        if unavailable:
+            return {}
+        try:
+            value = json.loads(p.read_bytes())
+            if value["date"] != day:
+                raise ValueError("日期不符")
+            return value
+        except (KeyError, ValueError, OSError) as exc:
+            problem(f"{day} {label}待补采（{type(exc).__name__}）")
+            return {}
+
+    d, q = load(path, "产业链分析"), load(quality, "逐股质量记录")
+    if q.get("status") == "failed":
+        problem("；".join(q["failures"]))
+        q = {}
+    if d and q and d["source_window"].get(day) != q["archive_sha256"]:
+        problem("数据质量与产业链分析的行情版本不符，待重算")
+        d = {}
+    if on_problem and d and (not d.get("chains") or any(not r["complete"] for r in d["chains"])):
+        problem("产业链成分或行情样本不完整")
+    issue = "；".join(issues)
     out = []
 
     def heading(s):
@@ -43,6 +54,8 @@ def blocks(root, day, *, issue=None):
         out.append(("table", (headers, rows)))
 
     heading("7. 市场广度与风格")
+    if issue:
+        out.append(("p", "逐股附录待补采 · " + issue))
     s = d.get("style", {})
     if s:
         table(

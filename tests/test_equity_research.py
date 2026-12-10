@@ -15,6 +15,89 @@ from equity_report import blocks
 from equity_store import day_path, digest, read_day
 from processor import markdown
 from equity_pipeline import collect_range
+from equity_quality import SINA, TENCENT, compare, gate_summary, quality_gate
+
+
+class GateTests(unittest.TestCase):
+    def evaluate(self, source, *, count=64, bad=0, missing=None, errors=()):
+        checks = []
+        for i in range(count):
+            r = dict(code=f"{i:06}", close=10, pct_chg=.5, amount=1e7, volume=10000)
+            ref = r.copy()
+            if source == SINA:
+                del ref["amount"]
+            if i < bad:
+                ref["volume"] += 200
+            if missing and i == 0:
+                ref.pop(missing)
+            checks.append(compare(r, ref))
+        return quality_gate(dict(quote_coverage=1, verification=dict(
+            source=source, target=count, checks=checks, errors=list(errors))))
+
+    def test_tencent_all_four_required_per_target(self):
+        g = self.evaluate(TENCENT)
+        self.assertTrue(g["ok"])
+        self.assertEqual((g["observed"], g["passed"], g["full"], g["fields"]), (64, 64, 64, 256))
+        for k in ("close", "pct_chg", "amount", "volume"):
+            g = self.evaluate(TENCENT, missing=k)
+            self.assertFalse(g["ok"])
+            self.assertEqual((g["observed"], g["passed"], g["full"]), (64, 64, 63))
+            self.assertIn(k, g["reasons"][0])
+
+    def test_observation_does_not_imply_agreement(self):
+        for source, n, succeeds in ((TENCENT, 1, False), (SINA, 1, True), (SINA, 2, False)):
+            g = self.evaluate(source, bad=n)
+            self.assertIs(g["ok"], succeeds)
+            self.assertEqual((g["observed"], g["passed"], g["bad_stocks"]), (64, 64-n, n))
+            self.assertIn("000000 volume 差值 +200", gate_summary(g))
+            self.assertIn("±100", gate_summary(g))
+
+    def test_sina_optional_amount_and_minimum_read_count(self):
+        g = self.evaluate(SINA)
+        self.assertTrue(g["ok"])
+        self.assertEqual((g["fields"], g["passed"], g["full"]), (192, 64, 0))
+        self.assertFalse(self.evaluate(SINA, count=49)["ok"])
+        g = self.evaluate(SINA, errors=["TimeoutError"])
+        self.assertFalse(g["ok"])
+        self.assertIn("TimeoutError", gate_summary(g))
+
+    def test_observed_reference_with_no_comparable_fields(self):
+        checks = []
+        for i in range(64):
+            row = dict(code=str(i), close=10 if i < 49 else None, volume=None, amount=None)
+            checks.append(compare(row, {"close": 10}))
+        g = quality_gate(dict(quote_coverage=1, verification=dict(source=SINA, checks=checks, target=64)))
+        self.assertEqual((g["observed"], g["compared"], g["passed"]), (64, 49, 49))
+        self.assertFalse(g["ok"])
+
+    def test_two_sources_cannot_pool_undersized_samples(self):
+        checks = []
+        for i in range(64):
+            row = dict(code=str(i), close=10, pct_chg=1, amount=1e7, volume=10000)
+            checks.append(dict(compare(row, row), source=TENCENT if i < 32 else SINA))
+        g = quality_gate(dict(quote_coverage=1, verification=dict(source="混合", checks=checks, target=64)))
+        self.assertEqual(g["full"], 64)
+        self.assertFalse(g["ok"])
+        self.assertIn("不跨来源", gate_summary(g))
+
+    def test_measured_sina_floors_and_eight_preserved_exceptions(self):
+        sina = []
+        details = []
+        for path in sorted((ROOT / "data/equity_quality").glob("*.json")):
+            if not "2026-06-16" <= path.stem <= "2026-12-09":
+                continue
+            q = json.loads(path.read_bytes())
+            g = quality_gate(q)
+            self.assertTrue(g["ok"], gate_summary(g))
+            if g["source"] == SINA:
+                sina.append(g)
+                details.extend(g["details"])
+        self.assertEqual(len(sina), 119)
+        self.assertEqual(min(g["passed"]/g["compared"] for g in sina), 63/64)
+        self.assertEqual(min(g["passed_fields"]/g["fields"] for g in sina), 189/190)
+        self.assertCountEqual([s.split()[0] for s in details],
+                              "920175 920015 920599 920112 920808 920717 920375 920885".split())
+        self.assertTrue(all("volume 差值" in s and "允许 ±" in s for s in details))
 
 
 class ResearchTests(unittest.TestCase):

@@ -7,13 +7,13 @@ from pathlib import Path
 
 from collector import SHANGHAI, classification_history, trade_dates
 from equity_sources import acquire, cs2000
-from equity_quality import compare, fill_turnover, quality, reference_origin, retain_checks, sample, verify
+from equity_quality import compare, fill_turnover, quality, quality_gate, reference_origin, retain_checks, sample, verify, verification_gate
 from equity_store import day_path, quality_path, read_day, save_json, write_day
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def collect_range(root, days, today, *, refresh=False, raw_only=False, calendar=None):
+def collect_range(root, days, today, *, refresh=False, raw_only=False, calendar=None, diagnostics=None):
     days = list(map(str, days))
     if not days:
         return []
@@ -95,11 +95,15 @@ def collect_range(root, days, today, *, refresh=False, raw_only=False, calendar=
                 and prior.get("observed")
                 and prior["observed"] == prior["target"]
                 and (day != str(today) or prior["full"] == prior["target"])
+                and quality_gate(old)["ok"]
             ):
                 verification = prior
             else:
                 verification = verify(root, rows, day, str(today), core, previous.get(day))
                 if prior:
+                    if diagnostics is not None:
+                        fresh_gate = verification_gate(verification)
+                        diagnostics.extend(fresh_gate["reasons"])
                     verification = retain_checks(prior, verification)
             record = quality(meta, rows, sha, reference_origin(verification), old_day, day_failures)
             if prior == verification and old.get("failures") and not needed:
@@ -117,6 +121,8 @@ def collect_range(root, days, today, *, refresh=False, raw_only=False, calendar=
             )
         except Exception as exc:
             failed.append(day)
+            if diagnostics is not None:
+                diagnostics.append(f"{day} 逐股归档失败（{type(exc).__name__}）")
             # A failed retry cannot replace a successful quality observation.
             failure_path = quality_path(root, day)
             if not failure_path.exists():
