@@ -52,32 +52,50 @@ jobs:
           printf 'github.event_name=%s\n' "$EVENT_NAME"
           printf 'github.event.schedule=%s\n' "${EVENT_SCHEDULE:-（无）}"
           date '+北京时间=%F %T %z'
+      - name: 检查邮件配置
+        id: smtp
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python src/mailer.py --check-config
       - name: 采集与归档
         id: collect
         env:
           REPORT_DATE: ${{ inputs.date }}
           FORCE: ${{ inputs.force }}
-          MAIL_CONFIGURED: ${{ secrets.SMTP_HOST != '' && secrets.SMTP_PORT != '' && secrets.SMTP_USER != '' && secrets.SMTP_PASS != '' && secrets.MAIL_TO != '' }}
+          MAIL_CONFIGURED: ${{ steps.smtp.outputs.configured }}
+          MAIL_MISSING: ${{ steps.smtp.outputs.missing }}
         run: |
           git pull --ff-only origin main
-          args=(--defer-mail)
+          args=(--defer-mail --with-equity)
           if [[ -n "$REPORT_DATE" ]]; then args+=(--date "$REPORT_DATE"); fi
           if [[ "$FORCE" == 'true' ]]; then args+=(--force); fi
-          python src/main.py "${args[@]}"
+          rc=0
+          python src/main.py "${args[@]}" || rc=$?
+          case "$rc" in
+            0) ;;
+            20|21) echo "逐股状态将在报告发布和邮件步骤后判定（退出码 $rc）" ;;
+            *) exit "$rc" ;;
+          esac
       - name: 发布有实际变化的归档
         id: publish
-        if: steps.collect.outputs.published == 'true'
+        if: steps.collect.outcome == 'success'
         run: |
-          if [[ -z "$(git status --porcelain -- data/daily/ latest_report.md)" ]]; then
+          paths=(data/daily/ data/equity_daily/ data/equity_quality/ data/a_share_analysis/ latest_report.md)
+          if [[ -z "$(git status --porcelain -- "${paths[@]}")" ]]; then
             echo "归档和报告无内容变化，跳过提交" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git add -- data/daily/ latest_report.md
+          git add -- "${paths[@]}"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新 A 股收盘复盘"
           git push origin HEAD:main
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "已推送 main $(git rev-parse --short HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 投递本次预留邮件
+        id: mail
         if: steps.publish.outputs.pushed == 'true' && steps.collect.outputs.mail_date != ''
         env:
           MAIL_DATE: ${{ steps.collect.outputs.mail_date }}
@@ -93,5 +111,29 @@ jobs:
           COLLECT: ${{ steps.collect.outcome }}
           PUBLISH: ${{ steps.publish.outcome }}
           PUSHED: ${{ steps.publish.outputs.pushed }}
+          MAIL: ${{ steps.mail.outcome }}
+          MAIL_STATUS: ${{ steps.collect.outputs.mail_status }}
+          EQUITY_STATUS: ${{ steps.collect.outputs.equity_status }}
+          EQUITY_REASON: ${{ steps.collect.outputs.equity_reason }}
         run: |
           echo "采集步骤 $COLLECT，发布步骤 $PUBLISH，本次推送 ${PUSHED:-false}，结束 $(date '+%F %T')（北京时间）" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "SMTP 步骤 $MAIL，逐股状态 ${EQUITY_STATUS:-未执行}，原因 ${EQUITY_REASON:-无}" | tee -a "$GITHUB_STEP_SUMMARY"
+          delivery=${MAIL_STATUS:-not_required}
+          if [[ "$delivery" == reserved ]]; then
+            case "$MAIL" in
+              success) delivery=success ;;
+              skipped) delivery=not_delivered ;;
+              *) delivery=delivery_failed ;;
+            esac
+          fi
+          echo "邮件状态 $delivery" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$delivery" in
+            success|not_required) ;;
+            *) echo "::error::邮件未完成（$delivery）"; exit 1 ;;
+          esac
+          if [[ "$COLLECT" == success ]]; then
+            case "$EQUITY_STATUS" in
+              complete|skipped) ;;
+              *) echo "::error::逐股模块未完整完成，请检查采集与投递摘要"; exit 1 ;;
+            esac
+          fi

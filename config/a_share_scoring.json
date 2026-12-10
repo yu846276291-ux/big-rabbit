@@ -1,0 +1,15 @@
+{
+  "version": "2026-12-09.1",
+  "benchmark": "000300",
+  "min_members": 3,
+  "weights": {
+    "excess3": 15,
+    "excess5": 15,
+    "excess10": 10,
+    "excess20": 10,
+    "breadth": 15,
+    "activity": 10,
+    "core": 10,
+    "lead5": 15
+  }
+}

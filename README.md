@@ -195,3 +195,17 @@ python -m unittest discover -s tests -p 'test_us*.py' -v
 ### 调度与维护
 
 每日工作流沿用 UTC 工作日 22:15，对应冬令时 17:15 ET、夏令时 18:15 ET。手动运行保留日期参数，历史区间使用独立的「美股历史回补」。两者共用每分支的并发队列，仅提交美股归档和最新报告，推送前拉取远端并 rebase。回补只发布完成的交易日。日任务从 Secrets 读取 `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASS`、`MAIL_TO`，保留提交成功后按日期发送一次的机制。PR 验收使用只读权限，在临时目录执行双市场测试和实盘采集。
+
+## A 股逐股研究 V2
+
+A 股日报在第 7–11 节展示沪深北个股广度与风格、14 条产业链的排名与持续性、个股异动及数据质量。原有六节的沪深统计口径与 18:30 读取入口保持兼容。每日工作流仍在北京时间 17:05、17:37、18:13 启动。行情、质量记录、研究计算和回测分别归档。[数据结构、字段单位、评分公式与实采验收](docs/a-share-v2.md)
+
+```bash
+python -m pip install -r requirements.txt
+python src/main.py --with-equity --dry-run --date 20261209
+python src/equity_pipeline.py --end 2026-12-09 --sessions 120
+python src/equity_pipeline.py --end 2026-12-09 --analyse
+python src/equity_pipeline.py --end 2026-12-09 --export-indicators output/indicators.csv
+```
+
+省略 `--with-equity` 可单独运行原有采集。逐股回补按交易日日历逐日落盘，重复执行可从已有归档继续，`--refresh` 可对指定日期重新核验，`--raw-only` 可先归档原始行情。日常任务只计算必要的日期，`--analyse` 用于复现完整历史研究。首次 120 日数据及全部质量、分析、回测文件约 45.5 MiB。执行双市场完整回归前请同时安装两个市场的依赖文件。

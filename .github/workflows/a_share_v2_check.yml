@@ -1,0 +1,76 @@
+name: A股逐股研究验收
+on:
+  pull_request:
+    paths:
+      - 'src/*.py'
+      - 'config/a_share*.json'
+      - 'data/equity_*/**'
+      - 'data/a_share_*/**'
+      - 'tests/test_equity*.py'
+      - '.github/workflows/a_share_v2_check.yml'
+      - '.github/workflows/daily_report.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-us.txt
+      - run: python -m pip install -r requirements.txt -r requirements-us.txt
+      - run: env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT MAIL_TEST_SUMMARY="$GITHUB_STEP_SUMMARY" python -m unittest discover -s tests -v
+      - name: 独立临时目录实采已归档交易日
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from collector import SHANGHAI
+          from equity_pipeline import collect_range
+          from equity_quality import gate_summary, quality_gate
+          from equity_store import quality_path
+          day = sorted(Path("data/equity_daily").glob("????-??-??.jsonl.gz"))[-1].name[:10]
+          def show(message):
+              print(message, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(message + "\n\n")
+
+          def assess(label, q):
+              try:
+                  gate = quality_gate(q)
+              except (KeyError, TypeError, ValueError) as exc:
+                  gate = quality_gate({"failures": ["核验明细无效 " + type(exc).__name__]})
+              show(label + "\n\n" + gate_summary(gate).replace("\n", "  \n"))
+              return gate["ok"]
+
+          # Frozen real Tencent observations and the historical Sina exceptions remain auditable.
+          passed = True
+          for p in sorted(Path("data/equity_quality").glob("2026-*.json")):
+              if not "2026-06-16" <= p.stem <= "2026-12-09":
+                  continue
+              q = json.loads(p.read_bytes())
+              v = q["verification"]
+              if v["full"] or any(c["failed"] for c in v["checks"]):
+                  passed = assess("归档回放 " + p.stem, q) and passed
+          with TemporaryDirectory() as directory:
+              root = Path(directory)
+              try:
+                  failed = collect_range(root, [day], datetime.now(SHANGHAI).date())
+                  q = json.loads(quality_path(root, day).read_bytes())
+              except Exception as exc:
+                  failed = True
+                  q = {"failures": ["真实采集异常 " + type(exc).__name__]}
+              if not assess("临时目录联网实采 " + day, q) or failed or not passed:
+                  raise SystemExit("真实行情核验或历史回放未通过，见 Job Summary")
+          PY

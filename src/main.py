@@ -64,11 +64,12 @@ def archive_lock(root):
         yield
 
 
-def status(snapshot):
+def status(snapshot, equity=None):
     checks = quality(snapshot)
     note("；".join(MODULES[k] + (" ✓" if ok else " 待补采") for k, ok in checks.items()))
     note(coverage_text(snapshot))
-    note("是否仍需补采：" + ("否" if all(checks.values()) else "是（部分完成）"))
+    complete = all(checks.values()) and (not equity or equity.status == "complete")
+    note("是否仍需补采：" + ("否" if complete else "是（部分完成）"))
     return checks
 
 
@@ -87,9 +88,9 @@ def observations(raw, needed):
     note("本次接口返回：" + "；".join(messages))
 
 
-def publish_report(history, stamp, latest, calendar):
+def publish_report(history, stamp, latest, calendar, extra=()):
     def blocks(stamp):
-        return report(history, len(history), stamp, calendar)
+        return report(history, len(history), stamp, calendar) + list(extra)
     result = blocks(stamp)
     content = markdown(result)
     if latest.exists():
@@ -119,7 +120,7 @@ def load_history(folder, calendar):
     return history
 
 
-def process(day, today, calendar, root, dry_run, force, defer_mail):
+def process(day, today, calendar, root, dry_run, force, defer_mail, with_equity=False, equity=None):
     folder = root / "data/daily"
     path = folder / f"{day}.json"
     latest = root / "latest_report.md"
@@ -151,22 +152,48 @@ def process(day, today, calendar, root, dry_run, force, defer_mail):
     if path.exists() and (previous is None or previous.get("schema_version") == 1):
         snapshot.setdefault("mail_delivery", "legacy_unknown")
     mail_ready = os.getenv("MAIL_CONFIGURED") == "true" if defer_mail else configured()
-    reserve = not dry_run and bool(needed) and mail_ready and not snapshot.get("mail_delivery")
+    mail_due = not dry_run and bool(needed) and not snapshot.get("mail_delivery")
+    reserve = mail_due and mail_ready
+    if defer_mail and mail_due:
+        output("mail_status", "reserved" if reserve else "configuration_missing")
+        if not mail_ready:
+            missing = os.getenv("MAIL_MISSING") or "请检查 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASS、MAIL_TO"
+            note(f"邮件状态 configuration_missing，SMTP 配置缺失：{missing}")
     if reserve:
         snapshot["mail_delivery"] = "reserved"
     if needed:
         atomic_write(path, json.dumps(snapshot, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
     history = load_history(folder, calendar)
     stamp = clock().strftime("%Y-%m-%d %H:%M:%S")
-    blocks, changed = publish_report(history, stamp, latest, calendar)
-    if not needed and report_ok and not changed and not dry_run:
+    extra = []
+    if with_equity:
+        from equity_run import EquityRun
+        equity = equity or EquityRun()
+        equity.collect(root, day, today, calendar, force, note)
+        equity.research(root, day, calendar)
+        target_extra = equity.appendix(root, str(day))
+        extra = target_extra
+        if history[-1]["date"] != str(day):
+            newest = datetime.fromisoformat(history[-1]["date"]).date()
+            if (root / "data/equity_daily" / f"{newest}.jsonl.gz").exists():
+                equity.research(root, newest, calendar)
+            extra = equity.appendix(root, str(newest))
+    elif (root / "data/equity_quality" / (history[-1]["date"] + ".json")).is_file():
+        from equity_report import blocks as equity_blocks
+        extra = equity_blocks(root, history[-1]["date"])
+    blocks, changed = publish_report(history, stamp, latest, calendar, extra)
+    if equity:
+        equity.report_generated = changed
+    if not (equity and equity.reasons) and not needed and report_ok and not changed and not dry_run:
         note("已完成跳过，归档和报告正文均已核验")
-        status(snapshot)
+        status(snapshot, equity)
         return "skipped"
     if dry_run or reserve:
         if history[-1]["date"] != str(day):
             earlier = [d for d in history if d["date"] <= str(day)]
             blocks = report(earlier, len(earlier), stamp, calendar)
+            if with_equity:
+                blocks += target_extra
         html = render_html(blocks)
         if dry_run:
             atomic_write(root / "output/preview.html", html)
@@ -175,18 +202,28 @@ def process(day, today, calendar, root, dry_run, force, defer_mail):
             atomic_write(root / "output/mail.txt", markdown(blocks))
             output("mail_date", str(day))
         else:
-            send(snapshot, markdown(blocks), html)
+            try:
+                send(snapshot, markdown(blocks), html)
+            except Exception as exc:
+                note(f"SMTP 投递未确认（{type(exc).__name__}）")
+                raise
     elif not mail_ready:
         logging.info("未配置 SMTP 环境变量，跳过邮件发送")
     output("published", "true")
     note(f"报告已生成，数据日期 {history[-1]['date']}")
-    complete = all(status(snapshot).values())
+    complete = all(status(snapshot, equity).values())
+    if equity and equity.status in ("partial", "failed"):
+        return "equity_" + equity.status
     return "complete" if complete else "partial"
 
 
-def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False):
+def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False, with_equity=False):
     now = clock()
     day = target or now.date()
+    equity = None
+    if with_equity:
+        from equity_run import EquityRun
+        equity = EquityRun()
     note(f"触发方式 {os.getenv('GITHUB_EVENT_NAME', 'local')}，目标日期 {day}，采集启动 {now:%Y-%m-%d %H:%M:%S}（北京时间）")
     try:
         calendar = trade_dates()
@@ -201,11 +238,17 @@ def run(target=None, dry_run=False, root=ROOT, force=False, defer_mail=False):
         if day == calendar[0]:
             raise DataError("缺少上一交易日")
         with archive_lock(root):
-            return process(day, now.date(), calendar, root, dry_run, force, defer_mail)
+            return process(day, now.date(), calendar, root, dry_run, force, defer_mail, with_equity, equity)
     except Exception as exc:
+        if equity and equity.status == "skipped":
+            equity.reasons.append(f"前置交易日或传统核心采集失败（{type(exc).__name__}）")
         note(f"运行失败，需检查或补采（{type(exc).__name__}）")
         raise
     finally:
+        if equity:
+            for key, value in equity.outputs(day).items():
+                output(key, value)
+                note(f"{key} = {value}")
         note(f"采集检查结束 {clock():%Y-%m-%d %H:%M:%S}（北京时间）")
 
 
@@ -215,14 +258,15 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="生成本地报告及 HTML 预览，跳过邮件")
     parser.add_argument("--force", action="store_true", help="重新请求全部模块，保留已有有效数据")
     parser.add_argument("--defer-mail", action="store_true", help="Actions 推送成功后再投递已预留邮件")
+    parser.add_argument('--with-equity', action='store_true', help='采集逐股归档并生成研究附录')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        run(args.date, args.dry_run, force=args.force, defer_mail=args.defer_mail)
+        result = run(args.date, args.dry_run, force=args.force, defer_mail=args.defer_mail, with_equity=args.with_equity)
     except Exception as exc:
         logging.error("运行失败：%s", type(exc).__name__)
         return 1
-    return 0
+    return {"equity_partial": 20, "equity_failed": 21}.get(result, 0)
 
 
 if __name__ == "__main__":
