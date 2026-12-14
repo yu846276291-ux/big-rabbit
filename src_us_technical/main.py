@@ -29,9 +29,10 @@ from .data import (
     archive,
 )
 from .engine import Scanner, clean, restore
-from .research import R, replay, triggers, evaluate
+from .research import R, replay, evaluate
 from .report import render, build, brief, validate_bundle
-from .publish import FILES
+from .publish import FILES, allowed
+from .forward_log import Journal, live_window, verify_head
 
 EVIDENCE = ROOT / "docs/us-technical-evidence.json"
 
@@ -66,7 +67,7 @@ def safe_replace(dest, files):
             if prev["run_id"] == new["run_id"] and all((dest / name).exists() for name in FILES.values()):
                 validate_bundle({k: (dest / name).read_text(encoding="utf8") for k, name in FILES.items()})
                 return False
-    # JSON is the local commit marker. Git publishes all three together.
+    # JSON is the local commit marker. Git publishes all views and the linked record together.
     for k in ("md", "html", "json"):
         write(dest / FILES[k], files[k])
     return True
@@ -106,7 +107,7 @@ def export_evidence(root):
 
 
 def forward(root, prices, days, today, invalid):
-    """Only live closes feed these queues. Never rewrite a frozen trigger."""
+    """Legacy private queue reader for local archives. Production uses Journal."""
     folder = root / "forward"
     queue = folder / "queue.json.gz"
     target = folder / "labels.json.gz"
@@ -178,6 +179,12 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
         diagnostic(root, end, {"missing": "all"})
     fp = fingerprints(prices, days)
     prev = latest(dest)
+    origin = "forward" if live else "reconstruction"
+    if prev.get("origin") == "forward" and not live:
+        raise ValueError("use --dry-run for historical work, protecting the live pointer")
+    journal = Journal(dest, days, prev) if live else None
+    if live and prev.get("as_of_et", "") > end:
+        raise ValueError("forward date regression")
     cp = root / "state.json.gz"
     saved = read(cp) if cp.exists() else {}
     state = None
@@ -193,14 +200,15 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
     study, groups = summaries(root, end)
 
     def identity(day, study):
-        return digest([day, fp[day], study.get("version"), "report-1.1"])[:24]
+        mode = origin if day == end else "reconstruction"
+        return digest([day, fp[day], study.get("version"), "report-1.1-live-v2", mode])[:24]
 
-    if not recompute and start == end and prev.get("run_id") == identity(end, study) and cp.exists():
+    if prev.get("run_id") == identity(end, study) and (
+        live or (not recompute and start == end and cp.exists())
+    ):
         return validate_bundle({k: (dest / path).read_text(encoding="utf8") for k, path in FILES.items()})
     scanner = Scanner(prices, days, state)
     doc = None
-    picks_path = root / "forward" / "picked.json.gz"
-    live_picks = set(read(picks_path)) if live and picks_path.exists() else set()
     for d in scanner.run():
         day = d["date"]
         if day < start:
@@ -216,7 +224,9 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
         marker = folder / "current.json"
         generated = datetime.now(BEIJING).isoformat(timespec="seconds")
         if snapshot.exists():
-            generated = read(snapshot)["generated"]
+            recorded = read(snapshot)["generated"]
+            if not journal or not journal.stamp or datetime.fromisoformat(recorded) >= journal.stamp:
+                generated = recorded
         info = dict(
             as_of_et=day,
             run_id=run,
@@ -246,25 +256,19 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
             if set(d["coverage"]["missing"]) - set(old["coverage"]["missing"]):
                 diagnostic(root, day, d["coverage"])
         write(marker, encode(info))
-        if live:
-            items = list(triggers(d, live_picks)) if day == end else []
-            frozen = root / "forward" / "events" / (day + ".json.gz")
-            if day == end and not frozen.exists():
-                archive(frozen, clean(items))
-            if frozen.exists():
-                items = read(frozen)
-                live_picks.update(t["id"] for t in items if t["phase"] == "first_pick")
-                archive(picks_path, sorted(live_picks))
-            forward(
-                root,
-                prices,
-                days[: days.index(day) + 1],
-                items,
-                {v["id"]: day for v in d["changes"] if v["state"] == "invalid"},
-            )
+        if journal and day < end:
+            journal.observe_end(d)
         if day == end:
             doc = build(d, run, generated, current, g)
-            doc.update(history_start=days[0], fingerprint=fp[day], source=SOURCE)
+            doc.update(history_start=days[0], fingerprint=fp[day], source=SOURCE, origin=origin)
+            if journal:
+                doc["forward"] = journal.append(d, prices, run, generated)
+                for row in doc["securities"].values():
+                    for event in row["events"]:
+                        confirmed = journal.events.get(event["id"] + "/confirm")
+                        event["observed_confirm_day"] = confirmed[0] if confirmed else None
+                        event["first_pick_day"] = journal.picks.get(event["id"])
+                verify_head(dest, doc)
             files = render(doc, scanner.frames)
             for k, text in files.items():
                 write(folder / run / FILES[k], text)
@@ -306,14 +310,23 @@ def main(argv=None):
     if args.start and args.start > end:
         p.error("invalid range")
     auto = not (args.date or args.start or args.end or args.backtest)
+    production = allowed(os.environ) and not args.dry_run
+    if production and (not auto or args.offline):
+        p.error("historical, explicit-date and offline runs are previews only")
+    if production and (not live_window(end, now) or end < UNIVERSE["effective_et"][:10]):
+        print(end, "outside forward observation window")
+        return 0
     if (
         auto
         and prev.get("as_of_et") == end
         and prev.get("status") == "complete"
         and prev.get("config_hash") == CONFIG_HASH
+        and (not production or prev.get("origin") == "forward")
         and not (args.refresh or args.recompute)
     ):
         validate_bundle({k: (dest / path).read_text(encoding="utf8") for k, path in FILES.items()})
+        if production:
+            verify_head(dest, prev)
         print(end, "already complete")
         return 0
     start = args.start or end
@@ -324,6 +337,8 @@ def main(argv=None):
         beginning = min(beginning, prev["history_start"])
     saved = root / "source.json"
     meta = json.loads(saved.read_bytes()) if saved.exists() else {}
+    if production and meta.get("as_of", "") > end:
+        raise ValueError("future source archive cannot feed forward tracking")
     if not args.offline:
         # Backfills that predate the cache never overwrite the live source.
         if meta.get("as_of", "") > end and (
@@ -358,7 +373,7 @@ def main(argv=None):
             days,
             start,
             recompute=args.recompute,
-            live=auto and not (args.dry_run or args.offline),
+            live=production,
             source=meta,
         )
         print(doc["as_of_et"], doc["run_id"], doc["status"], doc["coverage"], doc["opportunities"])

@@ -9,6 +9,7 @@ from .charts import svg
 from .data import UNIVERSE, RULES, ROOT, CONFIG_HASH, encode
 from .engine import clean
 from .signals import DONE
+from .forward_log import failure
 
 SCHEMA = Draft202012Validator(json.loads((ROOT / "docs/us-technical.schema.json").read_bytes()))
 MARKET = dict(up="上涨", down="下跌", range="震荡", repair="修复", unknown="数据不足")
@@ -140,16 +141,21 @@ def detail(d, s, groups):
             if k not in ("history", "trigger", "confirm_snapshot", "start", "confirmed", "touched")
         }
         small["ref"] = {k: v for k, v in a["ref"].items() if k != "strength"}
-        small["failure"] = (
-            "收盘低于冻结失效线"
-            if a["direction"] > 0
-            else "收盘高于冻结失效线或条件连续解除"
-            if a["direction"] < 0
-            else "等待选向，到期结束"
-        )
         if a.get("direction") == 0:
             small["ref"]["stop"] = None
-        small.pop("levels", None)
+        small["failure_code"] = failure(a)
+        small["levels"] = {
+            k: a.get("levels", {}).get(k)
+            for k in ("lower", "upper", "support", "resistance", "invalid", "away")
+        }
+        small["failure"] = {
+            "undirected": "尚未选向，到期结束",
+            "below_stop_or_heavy_ma50_break": "收盘低于冻结失效线或放量有效跌破 MA50",
+            "below_stop_or_relative_release": "收盘低于冻结失效线或相对强势条件解除",
+            "release": "条件不再命中且收复失效线，或连续解除",
+            "below_stop": "收盘低于冻结失效线",
+            "above_stop": "收盘高于冻结失效线",
+        }[small["failure_code"]]
         small["unmet"] = [] if a["state"] not in ("candidate", "near", "pending") else [a["next"]]
         if a["family"] == "B" and a["state"] == "near":
             threshold = x["hi" + a["key"][1:]]
@@ -220,6 +226,98 @@ def brief(study):
     return {k: v for k, v in study.items() if k not in ("horizons", "seconds")} | {"horizons": out}
 
 
+# Presentation only. This index must never feed score(), select() or replay().
+CLUSTERS = {
+    "半导体": {"芯片设计", "存储", "半导体设备", "晶圆与封装"},
+    "光通信": {"光通信", "光学材料", "高速互联"},
+    "云计算及AI基础设施": {"云计算", "算力托管", "服务器", "企业存储", "电力基础设施"},
+}
+FACETS = {
+    "pullback": "强势股回踩",
+    "first_dry": "首次缩量回踩",
+    "platform": "平台突破形态（含未确认）",
+    "breakout": "普通突破形态（含未确认）",
+    "retest": "突破后回踩",
+    "squeeze": "布林收口待选向",
+    "expansion": "布林扩张",
+    "reversal": "动量反转",
+    "relative": "相对强势",
+    "candidate_70": "70–79 分形态",
+    "early": "尚待确认",
+    "confirmed": "正向确认或持续",
+    "risk": "风险及偏空",
+    "invalid": "当日失效",
+    "pending": "数据待核验",
+}
+
+
+def full_scan(details, focus):
+    groups = {k: set() for k in FACETS}
+    for s, r in details.items():
+        if r["veto"] or r["risk"] >= RULES["selection"]["risk"]:
+            groups["risk"].add(s)
+        if r["missing"]:
+            groups["pending"].add(s)
+        for e in r["events"]:
+            state, family = e["state"], e["family"]
+            if state in DONE or state == "pending":
+                if state in ("invalid", "pending"):
+                    groups[state].add(s)
+                continue
+            if family == "F" or e["direction"] < 0:
+                groups["risk"].add(s)
+            if family in "ABCD" and e["direction"] >= 0:
+                groups["early" if state in ("near", "candidate") else "confirmed"].add(s)
+                if 70 <= r["patterns"].get(e["key"], {}).get("total", 0) < 80:
+                    groups["candidate_70"].add(s)
+            if family == "A":
+                groups["pullback"].add(s)
+                if e["ref"].get("dry") and e["ref"].get("number") == 1:
+                    groups["first_dry"].add(s)
+            elif family == "B":
+                groups["platform" if e["ref"].get("platform") else "breakout"].add(s)
+                if e.get("retest_day"):
+                    groups["retest"].add(s)
+            elif family == "C":
+                groups["expansion" if e["direction"] else "squeeze"].add(s)
+            elif family in ("D", "E"):
+                groups["reversal" if family == "D" else "relative"].add(s)
+
+    exposures = {}
+    clusters = {**CLUSTERS, "跨链AI硬件与云": set.union(*CLUSTERS.values())}
+    for label, chains in clusters.items():
+        members = {s for s, r in details.items() if r["chain"] in chains}
+        chosen = sorted(members.intersection(focus))
+        setups = sorted(members & (groups["early"] | groups["confirmed"]))
+        exposures[label] = dict(
+            focus=chosen, setups=setups, alert=len(chosen) >= 2, watch_overlap=len(setups) >= 2
+        )
+    return dict(
+        symbols=sorted(details),
+        unavailable=sorted(set(UNIVERSE["stocks"]) - set(details)),
+        groups={k: sorted(v) for k, v in groups.items()},
+        clusters=exposures,
+    )
+
+
+def ai_overview(doc):
+    index = doc["ai_scan"]
+    rows = [
+        "## AI 全量形态索引",
+        f"已扫描 {len(index['symbols'])} 只，有形态即可列示。各组可重叠，含尚未确认、已远离或存在风险的个股。分数不是入选顺序。",
+    ]
+    for k, label in FACETS.items():
+        rows.append(f"**{label}** · " + " ".join(index["groups"][k] or ["无"]))
+    rows.append("### 集中度提示")
+    for label, c in index["clusters"].items():
+        warning = "重点重叠" if c["alert"] else "形态重叠" if c["watch_overlap"] else "未集中"
+        rows.append(
+            f"{label} · {warning} · 重点 {' '.join(c['focus']) or '无'} · 正向及候选 {len(c['setups'])} 只"
+        )
+    rows.append("按主链归类，跨链组与前三组有重叠。共同产业敞口不等同于测得的价格相关性。")
+    return rows
+
+
 def build(d, run_id, generated, study, groups):
     lists = d["lists"]
     rank = []
@@ -234,12 +332,15 @@ def build(d, run_id, generated, study, groups):
                 signals=[e["key"] for e in r["events"] if e["state"] not in DONE],
             )
         )
-    names = set(lists["focus"] + lists["watch"] + lists["risk_rank"] + lists["away"] + lists["ai"])
+    names = set(lists["rank"])
     details = {s: detail(d, s, groups) for s in sorted(names)}
     cfg = {k: v for k, v in RULES.items() if k not in ("data", "research", "report")}
     return clean(
         dict(
             schema_version="1.1",
+            origin="reconstruction",
+            ai_scan=full_scan(details, lists["focus"]),
+            holdout_observed=True,
             as_of_et=d["date"],
             generated_at_bj=generated,
             run_id=run_id,
@@ -319,6 +420,7 @@ def overview(doc):
     market = doc["market"]
     return [
         lead,
+        "前瞻记录" if doc["origin"] == "forward" else "历史重建或预演 · 不计入前瞻",
         f"美东 {doc['as_of_et']} · 北京 {doc['generated_at_bj'][:16].replace('T', ' ')} · {doc['status']}",
         f"个股 {count('stocks')} · ETF {count('etfs')}",
         "转确认 " + changed("confirmed"),
@@ -354,7 +456,7 @@ def research_text(doc):
     p = t["first_pick"]
     hold = t["holdout"]
     test = hold["first_pick"] if hold else {}
-    return f"规则 {doc['rules_version']} · 重建截至 {m['last']} · 首次入选，次日开盘至第 {h} 日收盘，双边成本 {num(p.get('commission', 0) + p.get('slippage', 0))} pp。成熟 {p['mature']}，平均净收益 {num(p['mean'])}%，末折 {test.get('mature', 0)} 例、{num(test.get('mean'))}%。固定池有幸存者偏差，样本重叠，分数不代表概率。"
+    return f"规则 {doc['rules_version']} · 重建截至 {m['last']} · 首次入选，次日开盘至第 {h} 日收盘，双边成本 {num(p.get('commission', 0) + p.get('slippage', 0))} pp。成熟 {p['mature']}，平均净收益 {num(p['mean'])}%，末折 {test.get('mature', 0)} 例、{num(test.get('mean'))}%。末折已用于诊断，不能再作全新独立验证。固定池有幸存者偏差，样本重叠，分数不代表概率。"
 
 
 SECTIONS = [
@@ -368,6 +470,7 @@ SECTIONS = [
 
 def markdown(doc):
     lines = ["# 美股技术面雷达", "", *overview(doc)]
+    lines += ai_overview(doc)
     lines += ["## 市场与板块"]
     for g, title in (("markets", "市场"), ("sectors", "行业"), ("themes", "主题")):
         rows = doc["etfs"][g]
@@ -474,6 +577,12 @@ def html(doc, frames):
 def validate_bundle(files):
     d = json.loads(files["json"])
     SCHEMA.validate(d)
+    if d["ai_scan"] != full_scan(d["securities"], d["opportunities"]) or set(d["securities"]) != {
+        r["symbol"] for r in d["ranking"]
+    }:
+        raise ValueError("incomplete AI scan")
+    if (d["origin"] == "forward") != ("forward" in d):
+        raise ValueError("report origin mismatch")
     for k in ("md", "html"):
         if not all(d[t] in files[k] for t in ("run_id", "as_of_et")):
             raise ValueError("report identity mismatch")

@@ -37,7 +37,7 @@ F 各项收盘成立即确认，顶背离按镜像 D。前收在 MA50 上或等�
 
 预热 252 个交易日后冻结事件和当日决策，再单独添加后验标签。每个 ID 的候选、触及、确认、回测平台、首次入选分队列。中性 C 只观察标的价格，不作方向收益。A–D 正向确认、确认当天入选、首次进入重点三种口径分列。空头按正股收益取负，无实际借券费用或可借性数据，不能解释成反向 ETF。固定 1/3/5/10 日以 T 收至 T+h 收为理论值，T+1 开至 T+h 收为可执行毛值，扣 2×(佣金+滑点)/100 个百分点。隔夜缺口按标的原方向。冻结失效退出单独以次日开盘实现。MFE 为区间高低相对入场价的最大方向收益，MAE 为最小值。无盘中止损假设。SPY、QQQ、行业同期毛超额，同股票同市场的其他交易日为描述性对照，跨期对照不输入决策和训练。
 
-24 个月训练、3 个月测试、3 个月滚动，不拟合参数。训练标签必须在测试期前成熟，测试标签不越折，最后完整折留出。少于 30 个成熟样本标小样本，95% 区间按均值 ±1.96 个标准误，仅作描述。多周期和跨股票重叠导致相关，禁止直接复利或把区间视作独立抽样保证。固定今日股票池重建有选择和幸存者偏差。各折均无法去除。
+24 个月训练、3 个月测试、3 个月滚动，不拟合参数。训练标签必须在测试期前成熟，测试标签不越折，最后完整折留出。**截至 2026-12-11 的末折已用于[归因诊断](us-technical-backtest-diagnostics.md)，后续不得再视为全新独立验证。**少于 30 个成熟样本标小样本，95% 区间按均值 ±1.96 个标准误，仅作描述。多周期和跨股票重叠导致相关，禁止直接复利或把区间视作独立抽样保证。固定今日股票池重建有选择和幸存者偏差。各折均无法去除。
 
 
 ## 安装与部署
@@ -58,27 +58,61 @@ python -m src_us_technical.main --backtest --date 2026-12-11 --offline
 python -m src_us_technical.main --backtest --date 2026-12-11 --refresh --store output/rebuild
 ```
 
-* 预演写入 output/us_technical，打开其中 us_technical_latest.html 即可，无需联网或网站。指定旧日会保留较新的入口，旧日见私有 daily/日期/运行号/。指定 --date 或 --start 和 --end 只做重建；--refresh 重采，--recompute 重新计算，--offline 仅读本地源。日期支持 YYYY-MM-DD 与 YYYYMMDD。回放指定历史窗口前要备好覆盖该窗口的行情。需完全独立地重建历史时传空的 --store。日常省略 --date，按美东当天执行。非预演写入根目录同名前缀的 md、json 和 html。PR 内只提交生成程序及衍生验收统计，不替生产流程写入口。
-* 本机默认 data/us_technical，或指定 US_TECHNICAL_STORE / --store 到持久化私有磁盘。prices 按证券压缩，sources 保存源清单，revisions 保留修订，daily 保存每版完整指标、价格、事件、分数、榜单、变更、质量和三种视图，versions 保存规则和名单，state.json.gz 保存续算位置。errors 记录错误，forward 区分上线原始事件和到期标签，research 独立保存冻结决策、标签、分组、折和汇总。未配置任何邮件、API 密钥或私有远端。不要提交自定义存储目录。
-* 输入指纹按日递增，覆盖原始 OHLCV、拆股、分红、代码集合、数据源与双配置版本。保留但不参与决策的 Adj Close 和调整因子只进入源档校验，避免相同报价因供应商浮点尾差重复推送。相同输入保持 run_id。校验后同一次 Git 提交发布全部入口，在本机以 JSON 为完成标志。旧日不能倒退入口。同日降质失败，补齐成功可替换。
-* 每次用连续历史重算指标，检查点匹配时只推进新增交易日的事件与到期标签。历史或版本变化则顺序重建。初始取五年，固定最早预热日，避免窗口平移改变递推初值。无私有存储时 GitHub 临时运行器每次从源重建窗口及事件，保留公开的三份衍生入口与 Git 版本；原始数据、诊断和真实前瞻队列不跨作业保留，不能把重建当真实前瞻。若要持久化，请在获授权的持久运行器上挂载上述私有目录。未启用公共缓存保存原始行情。
+* 预演写入 output/us_technical，打开其中 us_technical_latest.html 即可，无需联网或网站。指定旧日会保留较新的入口，旧日见私有 daily/日期/运行号/。指定 --date 或 --start 和 --end 只做重建。--refresh 重采，--recompute 重新计算，--offline 仅读本地源。日期支持 YYYY-MM-DD 与 YYYYMMDD。回放指定历史窗口前要备好覆盖该窗口的行情。需完全独立地重建历史时传空的 --store。日常省略 --date，按美东当天执行。本地非预演默认写入根目录同名前缀的 md、json 和 html，已有正式前瞻入口时拒绝用重建覆盖，改用 --dry-run。PR 内只提交生成程序及衍生验收统计，不替生产流程写入口。
+* 本机默认 data/us_technical，或指定 US_TECHNICAL_STORE / --store 到持久化私有磁盘。prices 按证券压缩，sources 保存源清单，revisions 保留修订，daily 保存每版完整指标、价格、事件、分数、榜单、变更、质量和三种视图，versions 保存规则和名单，state.json.gz 保存续算位置。errors 记录错误，旧版 forward 私有队列只供本地兼容，新版正式前瞻从仓库的独立衍生档恢复，research 独立保存冻结决策、标签、分组、折和汇总。未配置任何邮件、API 密钥或私有远端。不要提交自定义存储目录。
+* 输入指纹按日递增，覆盖原始 OHLCV、拆股、分红、代码集合、数据源与双配置版本。保留但不参与决策的 Adj Close 和调整因子只进入源档校验，避免相同报价因供应商浮点尾差重复推送。同一报告格式和来源下，相同输入保持 run_id。前瞻与重建使用不同的运行号。校验后同一次 Git 提交发布全部入口，在本机以 JSON 为完成标志。旧日不能倒退入口。同日降质失败，补齐成功可替换。
+* 每次用连续历史重算指标，检查点匹配时只推进新增交易日的事件与到期标签。历史或版本变化则顺序重建。初始取五年，固定最早预热日，避免窗口平移改变递推初值。GitHub 临时运行器每次重新取得行情和计算扫描状态，从已发布 JSON 的 forward.head 恢复真实观察记录。无需缓存原始行情或上传私有工作目录。
 * 历史摘要带截止日。优先加载私有同版本回测，冷启动读取 [验收统计](us-technical-evidence.json)，不读取比报告日期晚的研究结果。重新验证后可在开发分支运行 `python -m src_us_technical.main --backtest --date 2026-12-11 --offline --export-evidence` 更新这份脱敏统计，单独评审。日常不自动重跑全量或修改版本基线。
 
 ### 自动化与恢复
 
-[独立工作流](../.github/workflows/us_technical_radar.yml) 每周一至五 UTC 21:35、22:45 运行，即北京次日 05:35、06:45。只读 PR 验收无生产权限。合并后先手动 dry_run，检查目标日、覆盖和散列，再从默认 main 运行同日取消 dry_run 初始化。只有显式生产任务可推送，首次完整后补采自动跳过。可手动填 date 或 start/end；recompute 同时重新抓取。并发组沿用美股日报，仅串行化写入，不改变原调度。
+[独立工作流](../.github/workflows/us_technical_radar.yml) 每周一至五 UTC 21:35、22:45 运行，即北京次日 05:35、06:45。沿用美股日报并发组，避免同时提交。PR 仅运行只读测试。生产任务仅限本仓库默认 main 的计划任务或手动非预演，且 date、start、end 均留空。
 
-首次线上检查需要确认 Actions 的 contents 写权限和分支规则，查看两次计划触发、节假日跳过、目标行情延迟补采、同一 run_id 的三份入口及原日报和邮件状态。失败时看日志和本地 errors，修复后同日补采。若遇未解冲突，重取最新 main 重新执行，不强推。回滚时暂停此独立工作流，另建分支从最后有效提交恢复三份入口并提 PR；代码回滚同样经 PR。私有源修订可从 revisions 恢复，保留旧 daily 与 forward，使用独立 --store 重建并校验后再切换。开发阶段未执行生产发布。
+1. 审核合并前核对 Actions 的 contents 写权限、分支规则与公开发布的行情数据授权范围。本仓库公开，[yfinance 的说明](https://github.com/ranaroussi/yfinance#legal-stuff)提示下载数据的使用须另看供应商条款。此实现只新增衍生记录，不据此认定已取得转授权。正式公开发布前须核实三份报告和衍生记录的发布权限，范围不明时使用本地预演。
+2. 合并后先在 Actions 手动执行 dry_run，核对交易日期、覆盖和运行号。手填日期或范围一律只预演，即使取消 dry_run 也不会发布。首次实际发布请在美东收盘加 20 分钟后、下一交易日开盘前，留空日期并取消 dry_run，或等待计划任务。只读检查和预演不会补写前瞻。
+3. 查看同一 Git 提交内的三份入口及 JSON 引用的一个新增归档。核对 origin、日期、run_id 和 forward.head。确认首次完整后第二次任务跳过，partial 时自动重试。同日需核验供应商修订时手动选 recompute，日期仍留空。检查原日报、邮件与雷达独立运行。
+4. 出现失败时检查日志及私有 errors。从最新 main 重跑，禁止强推。覆盖下降、归档缺失、散列不符或并发头变化均停止发布。若需修复历史归档，从 Git 找回原始内容并经 PR 恢复，勿手改指针或重新生成历史信号。回滚时暂停该工作流，按同一有效提交恢复三份入口及其引用的链，保留原始历史和故障记录。
+
+### 跨运行器前瞻档案
+
+正式入口 `us_technical_latest.json` 的 `origin=forward`，`forward.head` 指向 `data/us_technical_forward/<美东交易日>-<内容SHA256>.json.gz`。散列基于解压后的规范 JSON，不依赖 gzip 时间戳。每批通过 previous 关联前一批，只有从已发布头可达的记录才有效。失败重试遗留的文件不会自动加入。Git 只精确暂存三份报告和校验过的这一个路径。旧条目不可原地覆盖。批内字段如下。
+
+|内容|用途|
+|---|---|
+|date、generated、run_id、config、rules、universe、cost_bp|交易日、生成时点、原报告、配置散列、版本及单边成本|
+|scores、market、sectors、missing|当日原始趋势/机会/风险分、市场状态、行业 ETF 20/50 日趋势、缺失标的。缺关键项的原始分保留 null|
+|signals|首次候选、触及、确认、突破回踩与首次入选。含 ID、方向、子类、形态分、已知日、确认和首次入选日期、行业、失效条件码与关键信号价位。关键位按美元保留四位小数，不用于重新生成信号|
+|changes、gaps|已观察事件的失效、解除、到期、达标和漏跑交易日。漏跑期间只回查已记录事件的结束状态，标为 reconstruction，不补造新前瞻信号|
+|outcomes|按事件 ID、阶段和 1/3/5/10 个 NYSE 交易日关联，含到期日、状态、标的实际价格收益、方向毛值和净值、失效退出净值、MFE/MAE 与修订序号|
+
+同一事件同日确认和入选只保存一份快照，各阶段单独计时。同一 ID 日后首次入选时会追加记录。引擎确认日可早于启用日，只有实际发布的 confirm 阶段才是前瞻确认。历史重建、手工回补、离线和预演均不得作为前瞻。名单和配置锁定，遇不同配置停止混用，升级前单独审阅档案迁移。
+
+结果沿用 `research.evaluate` 的次开、固定期限收盘和费用口径，百分数保留八位小数，属于实际行情下的模拟观察，不是账户成交回报。C 中性只有标的收益和路径，方向毛净值为空。F 和负向 C 的方向收益取反，underlying 始终保留正股表现。未到期不生成结果。缺价或未成交保留状态，在后续批次复查。重读所有已到期路径，仅对变化追加 revision，不用缺失覆盖已成功结果。首次发布的信号、等级、日期和历史版本不随供应商修订改写。
+
+原始日线、成交量、公司行动表、指标序列、决策快照与检查点只放在私有目录。下面的只读核对命令在正式首次发布后执行，不需要原始行情。
+
+```python
+from pathlib import Path
+from src_us_technical.main import latest
+from src_us_technical.data import sessions
+from src_us_technical.forward_log import Journal, verify_head
+
+root = Path(".")
+doc = latest(root)
+print(verify_head(root, doc))
+log = Journal(root, sessions(doc["history_start"], doc["as_of_et"]), doc)
+print(log.last, len(log.events), len(log.picks), len(log.ends), len(log.labels))
+```
 
 ### ChatGPT 契约
 
-[JSON Schema](us-technical.schema.json) · [可复制提示词](us-technical-ai-prompt.md) · [实测记录](us-technical-verification.md)。名单字段是有序代码数组，按代码读取 securities，优先 ai_candidates，完整历史单独归档。价格为美元，收益为百分数，benchmark 为超额百分点，win_rate 及宽度为 0–1 比率，A 是前日 ATR。状态包括 complete、partial 和禁止发布的 blocked，市场包括 up、down、range、repair、unknown。日报闭市和等待仅在日志中出现。可从实际样例提取子集。
+[JSON Schema](us-technical.schema.json) · [可复制提示词](us-technical-ai-prompt.md) · [实测记录](us-technical-verification.md)。[上线前验收](us-technical-preflight.md)。按 ai_scan.symbols 逐一读取 securities 的所有形态与原始分，按 ai_scan.groups 交叉检查早期、首次缩量、普通/平台突破、方向、70–79 分形态与失效。ai_candidates 仅用于图表，不能截断研究名单。ai_scan.clusters 按半导体、光通信、云计算与 AI 基础设施及跨链并集提示集中度，包含电力基础设施的跨链口径仅用于提示，区别于历史诊断的互斥行业分组。重点或有形态的不同股票达到两只即分别提示，未改变任何评分与筛选。价格为美元，收益为百分数，benchmark 为超额百分点，win_rate 及宽度为 0–1 比率，A 是前日 ATR。状态包括 complete、partial 和禁止发布的 blocked，市场包括 up、down、range、repair、unknown。日报闭市和等待仅在日志中出现。可从实际样例提取子集。
 
 ```python
 import json
 from pathlib import Path
 d = json.loads(Path("output/us_technical/us_technical_latest.json").read_bytes())
-for code in d["ai_candidates"]:
+for code in d["ai_scan"]["symbols"]:
     row = d["securities"][code]
-    print(code, row["reason"], row["next"], row["levels"], row["history"])
+    print(code, row["raw"], row["peer"], row["events"], row["excluded"])
 ```

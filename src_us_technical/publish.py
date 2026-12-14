@@ -1,11 +1,14 @@
 """Production Git publication. No credential handling, force push, or general staging."""
 
+from datetime import datetime
 import json
 import os
 from pathlib import Path
 import subprocess
 import time
 from .report import validate_bundle
+from .forward_log import Journal, verify_head, live_window
+from .data import ET, sessions
 
 FILES = {k: "us_technical_latest." + k for k in ("md", "json", "html")}
 
@@ -19,7 +22,7 @@ def allowed(env):
     )
 
 
-def publish(root):
+def publish(root, *, production=False):
     def git(*args, check=True):
         return subprocess.run(
             ["git", *args], cwd=root, capture_output=True, text=True, encoding="utf8", check=check
@@ -38,8 +41,24 @@ def publish(root):
     doc = verify()
     if doc["status"] == "blocked":
         raise ValueError("quality gate")
+    paths = list(FILES.values())
+    pointer = doc.get("forward")
+    if production or doc.get("origin") is not None:
+        new_path = verify_head(root, doc)
+        journal = Journal(root, sessions(doc["history_start"], doc["as_of_et"]), doc)
+        if len(journal.events) != pointer["tracked_phases"]:
+            raise ValueError("incomplete published history")
+        if git("ls-files", "--", new_path).stdout:
+            raise ValueError("immutable forward record already exists")
+        paths.append(new_path)
+
+    def check_window():
+        if production and not live_window(doc["as_of_et"], datetime.now(ET)):
+            raise ValueError("forward entry deadline passed")
+
+    check_window()
     base = git("rev-parse", "HEAD").stdout.strip()
-    git("add", "--", *FILES.values())
+    git("add", "--", *paths)
     git(
         "-c",
         "user.name=github-actions[bot]",
@@ -49,11 +68,12 @@ def publish(root):
         "-m",
         "更新美股技术雷达 " + doc["as_of_et"],
         "--",
-        *FILES.values(),
+        *paths,
     )
     for attempt in range(3):
         git("fetch", "origin", "main")
         current = git("show", "origin/main:" + FILES["json"], check=False)
+        remote = {}
         if current.returncode == 0:
             remote = json.loads(current.stdout)
             if remote["run_id"] == doc["run_id"]:
@@ -64,6 +84,8 @@ def publish(root):
                 and doc["status"] != "complete"
             ):
                 raise ValueError("remote has a newer or more complete report")
+        if pointer and pointer["previous"] != remote.get("forward", {}).get("head"):
+            raise ValueError("remote forward chain changed; restart on latest main")
         if git(
             "diff",
             "--name-only",
@@ -73,6 +95,8 @@ def publish(root):
             "src_us_technical",
             "config/us_technical_*",
             "docs/us-technical.schema.json",
+            "docs/us-technical-evidence.json",
+            "data/us_technical_forward",
         ).stdout:
             raise ValueError("radar code changed; rerun on the new revision")
         if git("rebase", "origin/main", check=False).returncode:
@@ -80,6 +104,9 @@ def publish(root):
             raise ValueError("publication conflict; no push")
         if verify()["run_id"] != doc["run_id"]:
             raise ValueError("unexpected rebase result")
+        if pointer:
+            verify_head(root, doc)
+        check_window()
         if not git("push", "origin", "HEAD:main", check=False).returncode:
             return True
         time.sleep(attempt + 1)
@@ -89,4 +116,4 @@ def publish(root):
 if __name__ == "__main__":
     if not allowed(os.environ):
         raise SystemExit("production workflow only")
-    print("published", publish(Path.cwd()))
+    print("published", publish(Path.cwd(), production=True))

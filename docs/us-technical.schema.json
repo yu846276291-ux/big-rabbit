@@ -1,10 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "美股技术面雷达",
+  "$defs": {
+    "symbols": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+  },
   "description": "ET 交易日，BJ ISO 生成时间，美元拆股调整价格，收益 %，超额 pp，分数 0–100，带宽和量比为倍数。各名单按 symbol 关联 securities。",
   "type": "object",
   "required": [
     "schema_version",
+    "origin",
+    "holdout_observed",
+    "ai_scan",
     "as_of_et",
     "generated_at_bj",
     "run_id",
@@ -26,6 +32,48 @@
     "ranking"
   ],
   "properties": {
+    "origin": {
+      "enum": ["forward", "reconstruction"]
+    },
+    "holdout_observed": {
+      "const": true
+    },
+    "forward": {
+      "type": "object",
+      "required": ["head", "previous", "new_events", "outcomes", "revisions", "gaps", "tracked_phases"],
+      "properties": {
+        "head": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-f0-9]{64}$"},
+        "previous": {"type": ["string", "null"]},
+        "gaps": {"type": "array", "items": {"type": "string", "format": "date"}}
+      }
+    },
+    "ai_scan": {
+      "description": "全量个股与形态交叉索引。ai_candidates 仅控制图表，不限制分析范围。",
+      "type": "object",
+      "required": ["symbols", "unavailable", "groups", "clusters"],
+      "properties": {
+        "symbols": {"$ref": "#/$defs/symbols"},
+        "unavailable": {"$ref": "#/$defs/symbols"},
+        "groups": {
+          "type": "object",
+          "required": ["pullback", "first_dry", "platform", "breakout", "retest", "squeeze", "expansion", "reversal", "relative", "candidate_70", "early", "confirmed", "risk", "invalid", "pending"],
+          "additionalProperties": {"$ref": "#/$defs/symbols"}
+        },
+        "clusters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["focus", "setups", "alert", "watch_overlap"],
+            "properties": {
+              "focus": {"$ref": "#/$defs/symbols"},
+              "setups": {"$ref": "#/$defs/symbols"},
+              "alert": {"type": "boolean"},
+              "watch_overlap": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
     "schema_version": {
       "const": "1.1"
     },
