@@ -211,6 +211,7 @@ class Tracker:
             )
             if sub:
                 e["subtype"] = sub
+                e["reason"] = sub
 
         def end(e, state, reason):
             e.update(state=state, reason=reason, next="结束跟踪", end_day=day)
@@ -453,5 +454,13 @@ class Tracker:
             e["remaining"] = e["window"] - (i - e.get("confirmed", e.get("touched", e["start"])))
             e["conflict"] = bool(e["direction"] == 1 and (severe or risk["middle"][0]))
             e["levels"] = levels(x, e, swings)
+            if e["state"] in LIVE:
+                if k.startswith("F:") and k != "F:top":
+                    e["next"] = f"观察反弹至 {e['ref']['line']:.2f}，收复失效线或连续 {F['release']} 日解除"
+                else:
+                    target = e["confirm_price"] + e["direction"] * T["target_atr"] * e["ref"]["atr"]
+                    e["next"] = f"观察目标 {target:.2f}，剩余跟踪 {e['remaining']} 日"
+            if not e["direction"]:
+                e["levels"]["invalid"] = None
             today.append(dict(e, ref=e["ref"].copy(), history=e["history"].copy()))
         return today

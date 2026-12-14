@@ -2,7 +2,7 @@
 
 import math
 import pandas as pd
-from .data import coverage
+from .data import coverage, D, UNIVERSE
 from .indicators import market, prepare, peers
 from .signals import Tracker
 from .scoring import score, select
@@ -73,6 +73,17 @@ class Scanner:
                     s for s, x in current.items() if math.isfinite(x["hi252"]) and math.isfinite(x["rvol"])
                 ],
             )
+            for s in quality["missing"]:
+                meta = UNIVERSE["stocks"].get(s, {})
+                if day < D["listing"].get(s, {}).get("listed", ""):
+                    quality["missing"][s] = "pre_listing"
+                elif any(a <= day <= b for a, b in meta.get("halted", [])):
+                    quality["missing"][s] = "suspended"
+            quality["insufficient"] = {
+                s: "insufficient_contiguous_history"
+                for s, x in current.items()
+                if not math.isfinite(x["hi252"])
+            }
             regime = market(current)
             peer = peers(current)
             results = {}
@@ -84,6 +95,18 @@ class Scanner:
                 changes.extend(transitions(events, day))
                 if x or events:
                     results[s] = score(s, all_rows[s], events, p)
+                    meta = UNIVERSE["stocks"].get(s, {})
+                    aliases = meta.get("aliases", {})
+                    results[s]["as_traded"] = aliases[max(a for a in aliases if a <= day)] if aliases else s
+                    results[s]["null_reasons"] = {
+                        k: quality["missing"].get(
+                            s,
+                            "comparison_missing"
+                            if k.startswith(("QQQ", "sector"))
+                            else "insufficient_history_or_zero_denominator",
+                        )
+                        for k in results[s]["missing"]
+                    }
             lists = select(results, quality["status"] == "blocked")
             self.last = day
             yield dict(

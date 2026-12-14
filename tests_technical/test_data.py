@@ -94,3 +94,12 @@ class DataTests(TestCase):
             self.assertEqual(p.iloc[-1]["Volume"], 1000.0)
             self.assertEqual(p.iloc[-1]["Dividends"], 1)
             self.assertIn("Open", split(sample(pd.to_datetime(p.index)), ["P"])["P"])
+
+    def test_actual_session_not_forward_filled(self):
+        days = sessions("2026-12-01", "2026-12-11")
+        f = sample(days[:-1])
+        g, bad = validate(f, days, {})
+        self.assertNotIn(days[-1], g.index)
+        self.assertEqual(bad[days[-1]], "pending_verification")
+        self.assertEqual(validate(f, days, {"halted": [[days[-1], days[-1]]]})[1][days[-1]], "suspended")
+        self.assertEqual(coverage(set(symbols()) - set(list(UNIVERSE["stocks"])[:4]))["status"], "partial")

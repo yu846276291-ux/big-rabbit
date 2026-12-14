@@ -150,6 +150,17 @@ def detail(d, s, groups):
         if a.get("direction") == 0:
             small["ref"]["stop"] = None
         small.pop("levels", None)
+        small["unmet"] = [] if a["state"] not in ("candidate", "near", "pending") else [a["next"]]
+        if a["family"] == "B" and a["state"] == "near":
+            threshold = x["hi" + a["key"][1:]]
+            small["unmet"] = [
+                label
+                for label, met in (
+                    ("close_above_previous_high", x["Close"] > threshold),
+                    ("rvol", x["rvol"] >= RULES["B"]["volume"]),
+                )
+                if not met
+            ]
         if a["key"] == "A" and a["ref"].get("strength"):
             small["prior"] = {
                 k: a["ref"]["strength"].get(k)
@@ -206,7 +217,7 @@ def brief(study):
             else None,
         )
         out[h] = v
-    return study | {"horizons": out}
+    return {k: v for k, v in study.items() if k not in ("horizons", "seconds")} | {"horizons": out}
 
 
 def build(d, run_id, generated, study, groups):
@@ -429,7 +440,8 @@ def html(doc, frames):
     for s in doc["ai_candidates"]:
         r = doc["securities"][s]
         v = r["values"]
-        chart = svg(s, frames[s], doc["as_of_et"], primary(r))
+        event = primary(r)
+        chart = svg(s, frames[s], doc["as_of_et"], event | {"levels": r["levels"]} if event else None)
         charts.append(
             f'<section id="chart-{s}"><h2>{s} · {r["reason"]}</h2><p>{escape(explanation(r))}</p><div class="chart">{chart}</div><p>已结束周 {v["week_date"]} · 收盘 {num(v["week_close"])} · 周均线 {num(v["week_ma"])}</p></section>'
         )
@@ -466,7 +478,13 @@ def validate_bundle(files):
         if not all(d[t] in files[k] for t in ("run_id", "as_of_et")):
             raise ValueError("report identity mismatch")
     for s in d["ai_candidates"]:
-        if f'id="chart-{s}"' not in files["html"] or not d["securities"][s]["chart"]:
+        item = d["securities"][s]
+        section = files["html"].split(f'id="chart-{s}"')[-1].split("</section>")[0]
+        for k, title in [("support", "支撑"), ("resistance", "压力"), ("invalid", "失效")]:
+            v = item["levels"].get(k)
+            if v and f">{title} {v:.2f}</text>" not in section:
+                raise ValueError("chart price mismatch")
+        if f'id="chart-{s}"' not in files["html"] or not item["chart"]:
             raise ValueError("unlinked chart")
     return d
 

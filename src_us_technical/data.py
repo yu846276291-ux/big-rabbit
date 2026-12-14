@@ -202,12 +202,14 @@ def revision(old, new, meta):
     return bool(new.loc[new.index > old.index[-1], FIELDS[6:]].ne(0).any().any())
 
 
-def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=False):
+def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=False, anchor=None):
     names = names or symbols()
     root.mkdir(parents=True, exist_ok=True)
     yf.set_tz_cache_location(str((root / "yf").resolve()))
     cached = get_prices(root)
     beginning = (pd.Timestamp(end) - pd.DateOffset(years=D["years"])).date().isoformat()
+    if anchor:
+        beginning = min(beginning, anchor)
     grid = sessions(beginning, end)
     if not grid or grid[-1] != end:
         raise ValueError("non-session")
@@ -257,7 +259,9 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
             # Historical runs cannot splice a newly adjusted window into a newer cache.
             if not old.empty and old.index[-1] > end:
                 raise ValueError("use an isolated root for historical refresh")
-            combined = pd.concat([old.loc[old.index < start], clean]) if not old.empty else clean
+            combined = (
+                pd.concat([old.loc[old.index < start], clean]) if not old.empty and start > grid[0] else clean
+            )
             rows = combined.to_dict(orient="index")
             info.update(first=combined.index[0], last=combined.index[-1], sha=digest(rows))
             path = root / "prices" / f"{s}.json.gz"

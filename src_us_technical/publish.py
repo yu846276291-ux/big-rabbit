@@ -1,0 +1,92 @@
+"""Production Git publication. No credential handling, force push, or general staging."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+from .report import validate_bundle
+
+FILES = {k: "us_technical_latest." + k for k in ("md", "json", "html")}
+
+
+def allowed(env):
+    return (
+        env.get("GITHUB_REPOSITORY") == "yu846276291-ux/big-rabbit"
+        and env.get("GITHUB_REF") == "refs/heads/main"
+        and env.get("GITHUB_EVENT_NAME") in ("schedule", "workflow_dispatch")
+        and env.get("RADAR_PRODUCTION") == "true"
+    )
+
+
+def publish(root):
+    def git(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=root, capture_output=True, text=True, encoding="utf8", check=check
+        )
+
+    if git("branch", "--show-current").stdout.strip() != "main":
+        raise ValueError("production branch only")
+    if git("diff", "--cached", "--name-only").stdout:
+        raise ValueError("unexpected staged files")
+    if not git("status", "--porcelain", "--", *FILES.values()).stdout:
+        return False
+
+    def verify():
+        return validate_bundle({k: (root / p).read_text(encoding="utf8") for k, p in FILES.items()})
+
+    doc = verify()
+    if doc["status"] == "blocked":
+        raise ValueError("quality gate")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    git("add", "--", *FILES.values())
+    git(
+        "-c",
+        "user.name=github-actions[bot]",
+        "-c",
+        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+        "commit",
+        "-m",
+        "更新美股技术雷达 " + doc["as_of_et"],
+        "--",
+        *FILES.values(),
+    )
+    for attempt in range(3):
+        git("fetch", "origin", "main")
+        current = git("show", "origin/main:" + FILES["json"], check=False)
+        if current.returncode == 0:
+            remote = json.loads(current.stdout)
+            if remote["run_id"] == doc["run_id"]:
+                return False
+            if remote["as_of_et"] > doc["as_of_et"] or (
+                remote["as_of_et"] == doc["as_of_et"]
+                and remote["status"] == "complete"
+                and doc["status"] != "complete"
+            ):
+                raise ValueError("remote has a newer or more complete report")
+        if git(
+            "diff",
+            "--name-only",
+            base,
+            "origin/main",
+            "--",
+            "src_us_technical",
+            "config/us_technical_*",
+            "docs/us-technical.schema.json",
+        ).stdout:
+            raise ValueError("radar code changed; rerun on the new revision")
+        if git("rebase", "origin/main", check=False).returncode:
+            git("rebase", "--abort", check=False)
+            raise ValueError("publication conflict; no push")
+        if verify()["run_id"] != doc["run_id"]:
+            raise ValueError("unexpected rebase result")
+        if not git("push", "origin", "HEAD:main", check=False).returncode:
+            return True
+        time.sleep(attempt + 1)
+    raise ValueError("concurrent push retry limit reached")
+
+
+if __name__ == "__main__":
+    if not allowed(os.environ):
+        raise SystemExit("production workflow only")
+    print("published", publish(Path.cwd()))

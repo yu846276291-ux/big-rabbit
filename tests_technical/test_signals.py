@@ -169,3 +169,22 @@ class Signals(unittest.TestCase):
         for i in range(4, 7):
             x = step(self.t, i)
         self.assertEqual(x["F:stall"]["state"], "released")
+
+    def test_risk_boundaries(self):
+        self.assertNotIn("F:break50", step(self.t, 2, Close=95, Low=94, rvol=1.5))
+        t = Tracker("NVDA")
+        step(t, 1)
+        r = step(t, 2, Close=98, Low=97, rvol=1.5, slope20=-1)
+        self.assertIn("F:drop", r)
+        self.assertIn("F:reject", r)
+        self.assertNotIn("F:decay", r)
+        self.assertIn("F:decay", step(t, 3, slope20=-1, slope50=-1, Close=90, Low=89, ma50=103))
+
+    def test_no_breakout_at_equal_line_and_timeout(self):
+        t = Tracker("NVDA")
+        e = step(t, 1, hi20=101, rvol=2)["B20"]
+        self.assertEqual(e["subtype"], "intraday")
+        self.assertIsNone(e["confirm_day"])
+        for i in range(2, 8):
+            x = step(t, i, hi20=101, rvol=2)
+        self.assertEqual(x["B20"]["state"], "expired")

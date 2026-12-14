@@ -209,3 +209,9 @@ python src/equity_pipeline.py --end 2026-12-09 --export-indicators output/indica
 ```
 
 省略 `--with-equity` 可单独运行原有采集。逐股回补按交易日日历逐日落盘，重复执行可从已有归档继续，`--refresh` 可对指定日期重新核验，`--raw-only` 可先归档原始行情。日常任务只计算必要的日期，`--analyse` 用于复现完整历史研究。首次 120 日数据及全部质量、分析、回测文件约 45.5 MiB。执行双市场完整回归前请同时安装两个市场的依赖文件。
+
+## 美股技术面雷达 V1.1
+
+独立扫描 90 只股票和 40 只 ETF，跟踪强势回踩、突破、反转和风险。合并后首次生产运行生成根目录 us_technical_latest.md、us_technical_latest.json 和 us_technical_latest.html。
+
+[运行、部署与回滚](docs/us-technical.md) · [实采和滚动回测](docs/us-technical-verification.md) · [ChatGPT 提示词](docs/us-technical-ai-prompt.md)
