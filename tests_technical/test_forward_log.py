@@ -10,7 +10,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from test_data import sample
-from test_publish import git
+from test_publish import fixture_commit, git, isolated_git
 from test_signals import bar
 from src_us_technical.data import ET, sessions, symbols, CONFIG_HASH, archive
 from src_us_technical.engine import transitions
@@ -222,23 +222,10 @@ class CrossRunner(TestCase):
         with TemporaryDirectory() as tmp:
             origin = Path(tmp) / "origin.git"
             a, b = Path(tmp) / "runner-a", Path(tmp) / "runner-b"
-            env = dict(
-                GIT_ALLOW_PROTOCOL="file",
-                GIT_CONFIG_NOSYSTEM="1",
-                GIT_CONFIG_GLOBAL=os.devnull,
-                GIT_CONFIG_COUNT="3",
-                GIT_AUTHOR_NAME="test",
-                GIT_COMMITTER_NAME="test",
-                GIT_AUTHOR_EMAIL="test@example.invalid",
-                GIT_COMMITTER_EMAIL="test@example.invalid",
-            )
-            for i, p in enumerate((origin, a, b)):
-                env[f"GIT_CONFIG_KEY_{i}"] = "safe.directory"
-                env[f"GIT_CONFIG_VALUE_{i}"] = p.resolve().as_posix()
-            with patch.dict(os.environ, env):
+            with isolated_git(origin, a, b):
                 git(tmp, "init", "--bare", "-b", "main", str(origin))
                 git(tmp, "clone", str(origin), str(a))
-                git(a, "commit", "--allow-empty", "-m", "init")
+                fixture_commit(a, "--allow-empty", "-m", "init")
                 git(a, "push", "origin", "main")
                 days = sessions("2026-10-26", "2026-12-16")
                 prices = {s: sample(days) for s in symbols()}

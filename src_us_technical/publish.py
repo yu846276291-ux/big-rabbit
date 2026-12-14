@@ -12,6 +12,14 @@ from .data import ET, sessions
 
 FILES = {k: "us_technical_latest." + k for k in ("md", "json", "html")}
 
+# Rebase recreates commits and needs the same committer as the initial commit.
+BOT_CONFIG = (
+    "-c",
+    "user.name=github-actions[bot]",
+    "-c",
+    "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+)
+
 
 def allowed(env):
     return (
@@ -25,7 +33,12 @@ def allowed(env):
 def publish(root, *, production=False):
     def git(*args, check=True):
         return subprocess.run(
-            ["git", *args], cwd=root, capture_output=True, text=True, encoding="utf8", check=check
+            ["git", *BOT_CONFIG, *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf8",
+            check=check,
         )
 
     if git("branch", "--show-current").stdout.strip() != "main":
@@ -59,17 +72,7 @@ def publish(root, *, production=False):
     check_window()
     base = git("rev-parse", "HEAD").stdout.strip()
     git("add", "--", *paths)
-    git(
-        "-c",
-        "user.name=github-actions[bot]",
-        "-c",
-        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit",
-        "-m",
-        "更新美股技术雷达 " + doc["as_of_et"],
-        "--",
-        *paths,
-    )
+    git("commit", "-m", "更新美股技术雷达 " + doc["as_of_et"], "--", *paths)
     for attempt in range(3):
         git("fetch", "origin", "main")
         current = git("show", "origin/main:" + FILES["json"], check=False)
