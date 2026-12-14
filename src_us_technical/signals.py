@@ -125,7 +125,7 @@ def levels(x, e, swings):
         zone_source=ref["source"],
         atr=a,
         ratio=ratio,
-        distance={k: v - c if v != None else None for k, v in values.items()},
+        distance={k: v - c if v is not None else None for k, v in values.items()},
         away=side * (c - line) > a * (T["zone"] + T["away"]),
         ma20_today=x["ma20"],
     )
@@ -157,7 +157,7 @@ class Tracker:
                 today.append(dict(e, state="pending", history=e["history"].copy(), next="缺数据，待核验"))
             return today
         y = dict(snapshot(x), date=day, i=i)
-        c, l, hi, a, v, ma = x["Close"], x["Low"], x["High"], x["A"], x["rvol"], x["ma20"]
+        c, low, hi, a, v, ma = x["Close"], x["Low"], x["High"], x["A"], x["rvol"], x["ma20"]
         before = prev["Close"] if prev else NAN
         entered = set()
         triggers = set()
@@ -228,7 +228,7 @@ class Tracker:
             j, b, atr = st["broken"].get(label, (-100, NAN, NAN))
             risk["rebound" + label] = (
                 0 < i - j <= F["rebound"]
-                and l <= b + F["reject"] * atr
+                and low <= b + F["reject"] * atr
                 and hi >= b - F["reject"] * atr
                 and c < b
                 and c < before,
@@ -239,7 +239,7 @@ class Tracker:
             reject=(
                 x["slope20"] < 0
                 and hi >= ma - F["reject"] * a
-                and l <= ma + F["reject"] * a
+                and low <= ma + F["reject"] * a
                 and c < ma
                 and c < before,
                 ma,
@@ -289,7 +289,7 @@ class Tracker:
                 end(e, "expired", "等待超期")
 
         prior_strong = bool(strength(prev))
-        touch = hi >= ma - A["touch"] * a and l <= ma + A["touch"] * a
+        touch = hi >= ma - A["touch"] * a and low <= ma + A["touch"] * a
         approach = (
             ma <= c <= ma + A["approach"] * a
             and len(h) >= A["pullback"]
@@ -309,10 +309,10 @@ class Tracker:
                     atr=a,
                     line=ma,
                     high=hi,
-                    low=l,
+                    low=low,
                     volume=v,
                     dry=v <= A["dry"],
-                    stop=l - T["stop"] * a,
+                    stop=low - T["stop"] * a,
                     number=st["count"],
                 )
             r = e["ref"]
@@ -320,7 +320,7 @@ class Tracker:
             if "touched" in e:
                 e["next"] = f"收回 MA20 且收盘超过 {r['high']:.2f}"
                 if c > ma and (
-                    (e["touched"] == i and hi > l and (c - l) / (hi - l) >= A["close_fraction"])
+                    (e["touched"] == i and hi > low and (c - low) / (hi - low) >= A["close_fraction"])
                     or (e["touched"] < i and c > r["high"])
                 ):
                     confirm(e, "pullback")
@@ -364,7 +364,7 @@ class Tracker:
             elif 0 < i - e["confirmed"] <= B["retest"]:
                 b = e["ref"]["line"]
                 pad = e["ref"]["atr"] * B["near"]
-                if l <= b + pad and hi >= b - pad and c >= b and not e.get("retest_day"):
+                if low <= b + pad and hi >= b - pad and c >= b and not e.get("retest_day"):
                     e.update(subtype="retest", retest_day=day, retest_volume=v)
         if x["squeeze"] == 1:
             open_event("C", "squeeze", "candidate", ma, "布林中轨", 0)

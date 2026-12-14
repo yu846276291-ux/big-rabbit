@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from .data import RULES, UNIVERSE, D, sessions
 
-I = RULES["indicators"]
+IND = RULES["indicators"]
 C = RULES["C"]
 NAN = float("nan")
 
@@ -52,43 +52,47 @@ def weekly(f, ends):
     x.loc[counts != np.array([ends.get(d, -1) for d in x.index]), :] = np.nan
     x = x.loc[x.index.isin(ends)].copy()
     x.columns = ["week_" + k.lower() for k in x]
-    x["week_ma"] = x.week_close.rolling(I["weekly"]).mean()
+    x["week_ma"] = x.week_close.rolling(IND["weekly"]).mean()
     x["week_date"] = x.index
     return x.reindex(f.index, method="ffill")
 
 
 def indicators(f, ends):
-    c, h, l, v = f.Close, f.High, f.Low, f.Volume
+    c, h, low, v = f.Close, f.High, f.Low, f.Volume
     d = {}
-    for n in I["ma"]:
+    for n in IND["ma"]:
         ma = d[f"ma{n}"] = c.rolling(n).mean()
-        d[f"slope{n}"] = (divide(ma, ma.shift(I["slope"])) - 1) * 100
+        d[f"slope{n}"] = (divide(ma, ma.shift(IND["slope"])) - 1) * 100
     for n in (20, 50):
         ma = d[f"ma{n}"]
         s = d[f"slope{n}"]
         d[f"trend{n}"] = pd.Series(
             np.select([(c > ma) & (s > 0), (c < ma) & (s < 0)], [1, -1], default=0), index=c.index
         ).where(s.notna())
-    stack = pd.concat([d[f"ma{n}"] for n in I["ma"]], axis=1)
+    stack = pd.concat([d[f"ma{n}"] for n in IND["ma"]], axis=1)
     dif = stack.diff(axis=1).iloc[:, 1:]
     d["stack"] = ((dif < 0).all(axis=1).astype(int) - (dif > 0).all(axis=1).astype(int)).where(
         stack.notna().all(axis=1)
     )
-    a, b, s = I["macd"]
+    a, b, s = IND["macd"]
     d["dif"] = smooth(c, a) - smooth(c, b)
     d["dea"] = smooth(d["dif"], s)
     d["hist"] = d["dif"] - d["dea"]
     d["hist_delta"] = d["hist"].diff()
-    n = I["wilder"]
+    n = IND["wilder"]
     delta = c.diff()
     up, down = smooth(delta.clip(lower=0), n, True), smooth((-delta).clip(lower=0), n, True)
     d["rsi"] = divide(up * 100, up + down)
-    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1).where(c.notna())
+    tr = (
+        pd.concat([h - low, (h - c.shift()).abs(), (low - c.shift()).abs()], axis=1)
+        .max(axis=1)
+        .where(c.notna())
+    )
     d["atr"] = smooth(tr, n, True)
     d["atr_ratio"] = divide(d["atr"], c)
     d["A"] = d["atr"].shift()
     d["dist20"] = divide(c - d["ma20"], d["A"])
-    spread = c.rolling(20).std(ddof=0) * I["band"]
+    spread = c.rolling(20).std(ddof=0) * IND["band"]
     d["upper"] = d["ma20"] + spread
     d["lower"] = d["ma20"] - spread
     width = d["width"] = divide(2 * spread, d["ma20"])
@@ -96,20 +100,20 @@ def indicators(f, ends):
     d["squeeze"] = (width <= q).astype(float).where(q.notna() & width.notna()).rolling(C["streak"]).min()
     d["amount_est"] = c * v
     for k, x in [("volume", v), ("amount", c * v)]:
-        avg = d[k + "_mean"] = x.shift().rolling(I["volume"]).mean()
+        avg = d[k + "_mean"] = x.shift().rolling(IND["volume"]).mean()
         d[k + "_change"] = (divide(x, x.shift()) - 1) * 100
         d[k + "_vs_mean"] = (divide(x, avg) - 1) * 100
     d["rvol"] = divide(v, d["volume_mean"])
-    for n in I["levels"]:
+    for n in IND["levels"]:
         top = d[f"hi{n}"] = h.shift().rolling(n).max()
-        bottom = d[f"lo{n}"] = l.shift().rolling(n).min()
-        for key, line, sign, ext in [("hi", top, 1, h), ("lo", bottom, -1, l)]:
+        bottom = d[f"lo{n}"] = low.shift().rolling(n).min()
+        for key, line, sign, ext in [("hi", top, 1, h), ("lo", bottom, -1, low)]:
             d[f"{key}{n}_distance"] = (divide(c, line) - 1) * 100
             for label, val in [("intraday", ext), ("confirmed", c)]:
                 d[f"{key}{n}_{label}"] = (
                     ((val - line) * sign > 0).astype(float).where(line.notna() & val.notna())
                 )
-    for n in [1, *I["relative"]]:
+    for n in [1, *IND["relative"]]:
         d[f"ret{n}"] = ((divide(c, c.shift(n)) - 1) * 100).where(c.rolling(n + 1).count() == n + 1)
     return pd.concat([f, pd.DataFrame(d, index=f.index), weekly(f, ends)], axis=1)
 
@@ -130,14 +134,16 @@ def prepare(prices, days):
             if not ref:
                 continue
             bench = result.get(ref, {})
-            for n in [1, *I["relative"]]:
+            for n in [1, *IND["relative"]]:
                 key = f"{ref}{n}"
                 excess = f[f"ret{n}"] - bench.get(f"ret{n}", missing)
                 d[key] = excess
                 d[key + "_delta"] = excess.diff()
                 if ref == sector:
                     d["sector" + str(n)] = excess
-        d["outdays"] = (d["sector1"] > 0).astype(float).where(d["sector1"].notna()).rolling(5).sum()
+        d["outdays"] = (
+            (d["sector1"] > 0).astype(float).where(d["sector1"].notna()).rolling(RULES["E"]["days"]).sum()
+        )
         result[s] = pd.concat([f, pd.DataFrame(d, index=days)], axis=1)
     return result
 

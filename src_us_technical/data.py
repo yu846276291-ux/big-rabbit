@@ -13,7 +13,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from src_us.collector import ET, BEIJING, BENCHMARKS, calendars, yf
+from src_us.collector import ET, BENCHMARKS, calendars, yf
 from src_us.settings import settings, active_etfs
 from src_us.archive import write
 

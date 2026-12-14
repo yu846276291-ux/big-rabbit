@@ -7,7 +7,7 @@ from .signals import DONE, LIVE, B, C
 
 S = RULES["score"]
 CUT = RULES["selection"]
-O = S["opportunity"]
+CARD = S["opportunity"]
 
 
 def band(v):
@@ -55,7 +55,7 @@ def checks(x, strong, risk):
         above10=c > x.get("ma10", float("nan")),
         slope5=x.get("slope5", float("nan")) > 0,
         hist_up=x["hist_delta"] > 0,
-        rsi_ok=x["rsi"] >= O["momentum"]["rsi_min"],
+        rsi_ok=x["rsi"] >= CARD["momentum"]["rsi_min"],
         low_risk=risk < CUT["risk"],
     )
 
@@ -69,14 +69,14 @@ def pattern(e, x, common):
         "A": bool(r.get("dry")),
         "B": v >= B["volume"],
         "C": v >= C["volume"],
-        "D": v >= O["volume"]["reversal_volume"],
+        "D": v >= CARD["volume"]["reversal_volume"],
     }[k]
     live = e["state"] in LIVE
     setup = {"A": "touched" in e, "B": r["line"] > 0 and inside, "C": e["direction"] > 0, "D": True}[k]
     flags = common | dict(volume=volume, inside=inside, setup=setup, confirmed=live)
     parts = {}
     hits = {}
-    for name, spec in O.items():
+    for name, spec in CARD.items():
         fields = spec["D" if k == "D" else "normal"] if name == "structure" else spec.get("checks", [name])
         hits[name] = {f: flags[f] for f in fields}
         parts[name] = spec["max"] * sum(hits[name].values()) / len(fields)
