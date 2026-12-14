@@ -1,0 +1,314 @@
+"""Date-aligned Yahoo bars, distinct from the daily report close-only feed."""
+
+from datetime import datetime, timedelta, timezone
+import gzip
+from hashlib import sha256
+import json
+import logging
+import os
+from pathlib import Path
+import tempfile
+import time
+
+import numpy as np
+import pandas as pd
+
+from src_us.collector import ET, BEIJING, BENCHMARKS, calendars, yf
+from src_us.settings import settings, active_etfs
+from src_us.archive import write
+
+ROOT = Path(__file__).resolve().parents[1]
+UNIVERSE = json.loads((ROOT / "config/us_technical_universe.json").read_bytes())
+RULES = json.loads((ROOT / "config/us_technical_rules.json").read_bytes())
+D = RULES["data"]
+CAL = calendars.get_calendar("NYSE")
+FIELDS = ["Open", "High", "Low", "Close", "Volume", "Adj Close", "Dividends", "Stock Splits"]
+SOURCE = "Yahoo/yfinance-" + yf.__version__ + "/1d-v1"
+
+
+def encode(x):
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":"), allow_nan=False, sort_keys=True)
+
+
+def digest(x):
+    return sha256(encode(x).encode()).hexdigest()
+
+
+CONFIG_HASH = digest([RULES, UNIVERSE])
+
+
+def archive(path, x):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(gzip.compress(encode(x).encode(), compresslevel=2, mtime=0))
+    os.replace(f.name, path)
+
+
+def read(path):
+    return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def symbols():
+    return (
+        list(UNIVERSE["stocks"])
+        + list(UNIVERSE["markets"])
+        + list(UNIVERSE["sectors"])
+        + list(UNIVERSE["themes"])
+    )
+
+
+def audit():
+    c = settings()
+    expected = UNIVERSE
+    groups = {
+        "core": set().union(*(set(x["core"]) for x in c["chains"])),
+        "markets": set(BENCHMARKS),
+        **{k: set(active_etfs(c[k])) for k in ("sectors", "themes")},
+    }
+    diff = {}
+    for k, actual in groups.items():
+        diff[k + "+"] = sorted(actual - set(expected[k]))
+        diff[k + "-"] = sorted(set(expected[k]) - actual)
+    ids = expected["core"] + expected["added"]
+    if (
+        len(set(ids)) != len(ids)
+        or set(ids) != set(expected["stocks"])
+        or len(set(symbols())) != 130
+        or [len(expected[k]) for k in ("core", "added", "markets", "sectors", "themes")]
+        != [54, 36, 5, 11, 24]
+    ):
+        raise ValueError("duplicate or invalid pinned universe")
+    return diff
+
+
+def sessions(start, end):
+    return CAL.valid_days(start, end).strftime("%Y-%m-%d").tolist()
+
+
+def ready(day, now):
+    schedule = CAL.schedule(day, day)
+    if schedule.empty:
+        return "closed"
+    return (
+        "ready" if now >= schedule.market_close.iloc[0] + timedelta(minutes=D["wait_minutes"]) else "waiting"
+    )
+
+
+def split(frame, names):
+    out = {}
+    for name in names:
+        if isinstance(frame.columns, pd.MultiIndex):
+            if name not in frame.columns.get_level_values("Ticker"):
+                continue
+            f = frame.xs(name, level="Ticker", axis=1)
+        elif len(names) == 1:
+            f = frame
+        else:
+            continue
+        if not set(FIELDS) <= set(f):
+            continue
+        f = f.dropna(subset=FIELDS[:4], how="all").copy()
+        idx = pd.DatetimeIndex(f.index)
+        f.index = (idx.tz_convert(ET) if idx.tz else idx).strftime("%Y-%m-%d")
+        out[name] = f
+    return out
+
+
+def yahoo(names, start, end):
+    f = yf.download(
+        names,
+        start=start,
+        end=(pd.Timestamp(end) + timedelta(days=1)).date(),
+        interval="1d",
+        actions=True,
+        auto_adjust=False,
+        back_adjust=False,
+        repair=False,
+        keepna=True,
+        prepost=False,
+        group_by="ticker",
+        multi_level_index=True,
+        ignore_tz=True,
+        progress=False,
+        threads=D["threads"],
+        timeout=D["timeout"],
+    )
+    return split(f, names)
+
+
+def validate(f, days, meta):
+    x = f[FIELDS].apply(pd.to_numeric, errors="coerce").astype(float)
+    bad = {d: "duplicate" for d in x.index[x.index.duplicated()]}
+    x = x.loc[~x.index.duplicated(keep=False)]
+    ok = (
+        np.isfinite(x).all(axis=1)
+        & (x[FIELDS[:6]] > 0).all(axis=1)
+        & (x.High >= x[["Open", "Close"]].max(axis=1))
+        & (x.Low <= x[["Open", "Close"]].min(axis=1))
+        & (x[FIELDS[6:]] >= 0).all(axis=1)
+    )
+    bad.update({d: "invalid_ohlcv" for d in x.index[~ok]})
+    g = x.loc[ok & x.index.isin(days)].sort_index().astype(float)
+    g["factor"] = g["Adj Close"] / g.Close
+    for d in set(days) - set(g.index) - bad.keys():
+        issue = "pending_verification"
+        if d < meta.get("listed", ""):
+            issue = "pre_listing"
+        elif any(a <= d <= b for a, b in meta.get("halted", [])):
+            issue = "suspended"
+        elif d in meta.get("missing", []):
+            issue = "missing"
+        bad[d] = issue
+    return g, bad
+
+
+def coverage(valid, reasons=None, computable=None):
+    valid = set(valid)
+    stock = set(UNIVERSE["stocks"])
+    etf = set(symbols()) - stock
+    counts = {}
+    for name, group in [("stocks", stock), ("etfs", etf)]:
+        counts[name] = dict(
+            expected=len(group),
+            received=len(valid & group),
+            computable=None if computable is None else len(set(computable) & group),
+            ratio=len(valid & group) / len(group),
+        )
+    missing = {s: (reasons or {}).get(s, "pending_verification") for s in sorted((stock | etf) - valid)}
+    blocked = bool(set(D["required"]) - valid) or counts["stocks"]["ratio"] < D["min_stocks"]
+    return dict(
+        **counts, missing=missing, status="blocked" if blocked else "partial" if missing else "complete"
+    )
+
+
+def get_prices(root):
+    return {
+        p.name.split(".")[0]: pd.DataFrame.from_dict(read(p), orient="index").sort_index()
+        for p in sorted((root / "prices").glob("*.json.gz"))
+    }
+
+
+def revision(old, new, meta):
+    if old.empty:
+        return False
+    common = old.index.intersection(new.index)
+    if not len(common):
+        return True
+    if any(old.index[-1] < d <= new.index[-1] for d in meta.get("aliases", {})):
+        return True
+    delta = (new.loc[common] - old.loc[common]).abs()
+    if (delta > old.loc[common].abs() * D["drift"]).any().any():
+        return True
+    return bool(new.loc[new.index > old.index[-1], FIELDS[6:]].ne(0).any().any())
+
+
+def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=False):
+    names = names or symbols()
+    root.mkdir(parents=True, exist_ok=True)
+    yf.set_tz_cache_location(str((root / "yf").resolve()))
+    cached = get_prices(root)
+    beginning = (pd.Timestamp(end) - pd.DateOffset(years=D["years"])).date().isoformat()
+    grid = sessions(beginning, end)
+    if not grid or grid[-1] != end:
+        raise ValueError("non-session")
+    stamp = datetime.now(timezone.utc).isoformat()
+    manifest = dict(
+        as_of=end,
+        source=SOURCE,
+        collected=stamp,
+        config=CONFIG_HASH,
+        universe=UNIVERSE["version"],
+        effective=UNIVERSE["effective_et"],
+        audit=audit(),
+        details={},
+    )
+    previous = json.loads((root / "source.json").read_bytes()) if (root / "source.json").exists() else {}
+    pending = {}
+    for s in names:
+        old = cached.get(s)
+        start = grid[0]
+        if old is not None and not refresh and old.index[-1] <= end and previous.get("source") == SOURCE:
+            start = old.index[max(0, len(old) - D["recheck"])]
+            if previous.get("details", {}).get(s, {}).get("retry_full"):
+                start = grid[0]
+        pending.setdefault(start, []).append(s)
+
+    def store(s, raw, start, attempt):
+        meta = UNIVERSE["stocks"].get(s, {}) | D["listing"].get(s, {})
+        days = grid if start <= grid[0] else grid[grid.index(start) :]
+        clean, issues = validate(raw, days, meta)
+        old = cached.get(s, pd.DataFrame())
+        if not old.empty and start > grid[0] and revision(old, clean, meta):
+            return "expand"
+        jump = clean.Close.pct_change(fill_method=None).abs() > D["jump"]
+        uncertain = [d for d, v in issues.items() if v not in ("pre_listing", "suspended", "missing")]
+        if (uncertain or jump.any() or clean.empty) and attempt + 1 < D["attempts"]:
+            return "retry"
+        info = dict(
+            start=start,
+            issues=issues,
+            jumps=list(clean.index[jump]),
+            attempts=attempt + 1,
+            received=len(clean),
+        )
+        if clean.empty or (not old.empty and len(old.index.intersection(days).difference(clean.index))):
+            info.update(retry_full=True, error="collection_failed" if clean.empty else "regression")
+        else:
+            # Historical runs cannot splice a newly adjusted window into a newer cache.
+            if not old.empty and old.index[-1] > end:
+                raise ValueError("use an isolated root for historical refresh")
+            combined = pd.concat([old.loc[old.index < start], clean]) if not old.empty else clean
+            rows = combined.to_dict(orient="index")
+            info.update(first=combined.index[0], last=combined.index[-1], sha=digest(rows))
+            path = root / "prices" / f"{s}.json.gz"
+            if path.exists() and digest(read(path)) != info["sha"]:
+                previous_rows = read(path)
+                if start == grid[0] or (
+                    not old.empty
+                    and not old.loc[old.index.intersection(clean.index)].equals(
+                        clean.loc[old.index.intersection(clean.index)]
+                    )
+                ):
+                    archive(root / "revisions" / s / (digest(previous_rows) + ".json.gz"), previous_rows)
+            archive(path, rows)
+            cached[s] = combined
+        manifest["details"][s] = info
+        return "done"
+
+    while pending:
+        start, batch = pending.popitem()
+        for i in range(0, len(batch), D["batch"]):
+            group = batch[i : i + D["batch"]]
+            for a in range(D["attempts"]):
+                try:
+                    raw = fetch(group, start, end)
+                except Exception as exc:
+                    logging.warning("Yahoo %s %s", type(exc).__name__, group)
+                    raw = {}
+                again = []
+                for s in group:
+                    result = store(s, raw.get(s, pd.DataFrame(columns=FIELDS)), start, a)
+                    if result == "expand":
+                        pending.setdefault(grid[0], []).append(s)
+                    if result == "retry":
+                        again.append(s)
+                group = again
+                if not group:
+                    break
+                if a + 1 < D["attempts"]:
+                    sleep(2**a)
+            print("Yahoo", len(manifest["details"]), "/", len(names), flush=True)
+    valid = [
+        s for s in names if s in cached and end in cached[s].index and not manifest["details"][s].get("error")
+    ]
+    manifest["coverage"] = coverage(
+        valid,
+        {
+            s: r.get("error", r["issues"].get(end, "pending_verification"))
+            for s, r in manifest["details"].items()
+        },
+    )
+    archive(root / "sources" / end / (digest(manifest) + ".json.gz"), manifest)
+    write(root / "source.json", encode(manifest))
+    return manifest
+
