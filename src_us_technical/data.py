@@ -311,4 +311,3 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
     archive(root / "sources" / end / (digest(manifest) + ".json.gz"), manifest)
     write(root / "source.json", encode(manifest))
     return manifest
-
