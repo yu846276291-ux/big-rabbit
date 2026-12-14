@@ -63,7 +63,7 @@ def checks(x, strong, risk):
 def pattern(e, x, common):
     k = e["family"]
     r = e["ref"]
-    inside = not e["levels"]["away"] and x["Close"] >= r["stop"]
+    inside = e["direction"] == 0 or (not e["levels"]["away"] and x["Close"] >= r["stop"])
     v = e.get("confirm_volume", x["rvol"])
     volume = {
         "A": bool(r.get("dry")),

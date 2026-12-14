@@ -300,7 +300,7 @@ def group_stats(rows):
 def replay(root, prices, days):
     start = time.monotonic()
     bars = inputs(prices, days)
-    version = digest(["tape-3", CONFIG_HASH, days, {s: digest(clean(x)) for s, x in bars.items()}])[:16]
+    version = digest(["tape-4", CONFIG_HASH, days, {s: digest(clean(x)) for s, x in bars.items()}])[:16]
     dest = root / "research" / version
     dest.mkdir(parents=True, exist_ok=True)
     write(

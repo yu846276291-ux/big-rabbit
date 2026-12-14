@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "美股技术面雷达",
+  "description": "ET 交易日，BJ ISO 生成时间，美元拆股调整价格，收益 %，超额 pp，分数 0–100，带宽和量比为倍数。各名单按 symbol 关联 securities。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "as_of_et",
+    "generated_at_bj",
+    "run_id",
+    "status",
+    "coverage",
+    "rules_version",
+    "universe_version",
+    "config_hash",
+    "market",
+    "etfs",
+    "opportunities",
+    "watchlist",
+    "risks",
+    "changes",
+    "ai_candidates",
+    "backtest_summary",
+    "securities",
+    "thresholds",
+    "ranking"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1"
+    },
+    "as_of_et": {
+      "type": "string",
+      "format": "date"
+    },
+    "generated_at_bj": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "blocked"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "stocks",
+        "etfs",
+        "missing"
+      ],
+      "properties": {
+        "stocks": {
+          "type": "object"
+        },
+        "etfs": {
+          "type": "object"
+        },
+        "missing": {
+          "type": "object"
+        }
+      }
+    },
+    "rules_version": {
+      "type": "string"
+    },
+    "universe_version": {
+      "type": "string"
+    },
+    "config_hash": {
+      "type": "string"
+    },
+    "market": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "up",
+            "down",
+            "range",
+            "repair",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "etfs": {
+      "type": "object",
+      "required": [
+        "markets",
+        "sectors",
+        "themes"
+      ],
+      "properties": {
+        "markets": {
+          "type": "array"
+        },
+        "sectors": {
+          "type": "array"
+        },
+        "themes": {
+          "type": "array"
+        }
+      }
+    },
+    "opportunities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "maxItems": 5
+    },
+    "watchlist": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "maxItems": 5
+    },
+    "changes": {
+      "type": "array"
+    },
+    "ai_candidates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "maxItems": 10
+    },
+    "backtest_summary": {
+      "type": "object"
+    },
+    "securities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "symbol",
+          "chain",
+          "trend",
+          "opportunity",
+          "risk",
+          "trend_parts",
+          "risk_parts",
+          "patterns",
+          "peer",
+          "values",
+          "events",
+          "missing",
+          "excluded",
+          "chart",
+          "history"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "chain": {
+            "type": "string"
+          },
+          "trend": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "opportunity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "risk": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "trend_parts": {
+            "type": "object"
+          },
+          "risk_parts": {
+            "type": "object"
+          },
+          "patterns": {
+            "type": "object"
+          },
+          "peer": {
+            "type": "object"
+          },
+          "values": {
+            "type": "object"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "key",
+                "state",
+                "direction",
+                "known",
+                "ref",
+                "next"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "near",
+                    "candidate",
+                    "confirmed",
+                    "active",
+                    "expired",
+                    "released",
+                    "invalid",
+                    "target",
+                    "pending"
+                  ]
+                },
+                "direction": {
+                  "enum": [
+                    -1,
+                    0,
+                    1
+                  ]
+                },
+                "known": {
+                  "type": "string"
+                },
+                "ref": {
+                  "type": "object"
+                },
+                "next": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "missing": {
+            "type": "array"
+          },
+          "excluded": {
+            "type": "array"
+          },
+          "chart": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "history": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object"
+    },
+    "ranking": {
+      "type": "array"
+    }
+  }
+}

@@ -108,8 +108,10 @@ def levels(x, e, swings):
     support, sk = max(below) if below else (None, None)
     resistance, rk = min(above) if above else (None, None)
     zone = [line - a * T["zone"], line + a * T["zone"]]
-    stop = ref["stop"]
-    ratio = (resistance - c) / (c - stop) if side > 0 and resistance and resistance > c > stop else None
+    stop = ref["stop"] if e["direction"] else None
+    ratio = (
+        (resistance - c) / (c - stop) if e["direction"] > 0 and resistance and resistance > c > stop else None
+    )
     values = {
         "support": support,
         "resistance": resistance,
@@ -126,7 +128,7 @@ def levels(x, e, swings):
         atr=a,
         ratio=ratio,
         distance={k: v - c if v is not None else None for k, v in values.items()},
-        away=side * (c - line) > a * (T["zone"] + T["away"]),
+        away=bool(e["direction"]) and side * (c - line) > a * (T["zone"] + T["away"]),
         ma20_today=x["ma20"],
     )
 

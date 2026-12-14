@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美股技术面雷达 · {{title}}</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;background:#f1f4f6;color:#192f3c;font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;padding:24px}
+header,section,article,details{background:white;border:1px solid #dbe3e6;border-radius:15px;padding:18px;margin:10px 0}
+header{background:#102f3e;color:#eef6f6;padding:25px}header p:first-of-type{font-size:1.4em;color:#87eacc;font-weight:bold}
+p,h1,h2{margin:.3em 0}h1{font-size:1em;letter-spacing:.15em}h2{font-size:1.15em;margin-top:1.3em}section h2{margin-top:0}
+a{color:#065b76}nav a{background:#c0eee2;color:#123e43;display:inline-block;font-weight:bold;border-radius:8px;margin:5px 6px 0 0;padding:5px 11px;text-decoration:none}
+summary{cursor:pointer}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}article{margin:0}strong{float:right}small{color:#52707f}
+select{padding:9px;max-width:33%;font:inherit;background:white;border:1px solid #b5c5c8;border-radius:8px}label{display:block;margin-bottom:12px}
+.chart{overflow:auto}svg{width:100%;min-width:770px}footer{padding:20px;overflow-wrap:anywhere}
+@media(max-width:650px){body{padding:10px;font-size:14px}header,section,article,details{padding:14px}#list{display:block}article{margin:8px 0}select{padding:7px}header p:first-of-type{font-size:1.18em}}
+</style>
+<header><h1>美股技术面雷达 · {{title}}</h1>{{overview}}<nav>{{links}}</nav></header>
+<h2>市场与板块</h2>{{etfs}}
+<h2>全榜 · 趋势 / 机会 / 风险</h2>
+<label><select aria-label="信号" id="signal"><option value="">全部信号</option>{{signals}}</select>
+<select aria-label="主链" id="chain"><option value="">全部主链</option>{{chains}}</select>
+<select aria-label="风险" id="risk"><option value="">全部风险</option><option value="high">高风险</option><option value="low">低于阈值</option></select></label>
+<div id="list">{{cards}}</div>
+<p id="empty" hidden>没有符合当前条件的标的</p>
+<h2>历史验证</h2><section>{{study}}</section>
+<h2>重点图表 · 窄屏可横向滑动</h2>{{charts}}
+<footer>仅供研究 · {{run}} · <a href="#">回到顶部</a></footer>
+<script>
+const value = id => document.getElementById(id).value;
+document.querySelectorAll('.chart').forEach(view=>{view.scrollLeft=view.scrollWidth});
+function filterCards(){
+ let count=0;
+ document.querySelectorAll('article').forEach(card=>{
+   const {chain,signal,risk}=card.dataset;
+   card.hidden=!!((value('signal')&&!signal.split(' ').includes(value('signal'))) ||
+     (value('chain')&&value('chain')!==chain) ||
+     (value('risk') && (Number(risk)>={{risk}})!==(value('risk')==='high')));
+   if(!card.hidden)count++;
+ });
+ document.getElementById('empty').hidden=count!==0;
+}
+document.querySelectorAll('select').forEach(select=>select.addEventListener('change',filterCards));
+</script>
+</html>

@@ -63,3 +63,9 @@ class Ranking(unittest.TestCase):
         self.assertEqual(x["patterns"]["A"]["parts"]["volume"], 0)
         self.assertEqual(x["patterns"]["B20"]["parts"]["volume"], 15)
         self.assertEqual(sum(x["patterns"]["B20"]["parts"].values()), 100)
+
+    def test_neutral_not_away(self):
+        x = setup(squeeze=1, Open=97, High=98, Low=95, Close=96)
+        self.assertEqual(x["main"], "C")
+        self.assertNotIn("away", x["excluded"])
+        self.assertIn("waiting", x["excluded"])
