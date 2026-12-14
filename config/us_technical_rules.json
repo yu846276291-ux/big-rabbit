@@ -114,5 +114,59 @@
     "streak": 3,
     "window": 10,
     "volume": 1.2
+  },
+  "tracking": {
+    "candidate": 5,
+    "confirmed": 10,
+    "rearm": 3,
+    "away": 1,
+    "zone": 0.5,
+    "stop": 0.5,
+    "target_atr": 3
+  },
+  "A": {
+    "approach": 1,
+    "pullback": 5,
+    "touch": 0.5,
+    "dry": 0.9,
+    "heavy": 1.5,
+    "bear_body": 1,
+    "confirm": 3,
+    "close_fraction": 0.5
+  },
+  "B": {
+    "cycles": [
+      20,
+      55
+    ],
+    "near": 0.5,
+    "volume": 1.5,
+    "box": 10,
+    "span": 4,
+    "tests": 2,
+    "separation": 3,
+    "retest": 5
+  },
+  "pivot": {
+    "wing": 2,
+    "min_gap": 5,
+    "max_gap": 40,
+    "rsi": 3,
+    "window": 10
+  },
+  "E": {
+    "beats": 3,
+    "days": 5
+  },
+  "F": {
+    "volume": 1.5,
+    "drop": 1.5,
+    "reject": 0.5,
+    "rebound": 5,
+    "stall_return": 0.3,
+    "near_high": 0.5,
+    "hot_rsi": 75,
+    "hot_atr": 2.5,
+    "release": 3
   }
 }
