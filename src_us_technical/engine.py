@@ -60,8 +60,20 @@ class Scanner:
         self.last = state.get("last")
         self.trackers = {s: Tracker(s, state.get("symbols", {}).get(s)) for s in sorted(self.frames)}
 
+        for s, keys in state.get("event_order", {}).items():
+            if s in self.trackers:
+                tracker = self.trackers[s]
+                events = tracker.state["events"]
+                tracker.state["events"] = {key: events[key] for key in keys}
+
     def state(self):
-        return dict(last=self.last, symbols={s: t.state for s, t in self.trackers.items()})
+        # Canonical JSON orders object keys alphabetically. Keep trigger order
+        # separately because the report chooses a representative active event.
+        return dict(
+            last=self.last,
+            symbols={s: t.state for s, t in self.trackers.items()},
+            event_order={s: list(t.state["events"]) for s, t in self.trackers.items()},
+        )
 
     def run(self):
         start = self.days.index(self.last) + 1 if self.last else 0

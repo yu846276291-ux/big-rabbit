@@ -76,3 +76,29 @@ class Research(TestCase):
             self.assertLessEqual(f["last_test_label"], f["test_end"])
             self.assertGreater(f["purged"], 0)
             self.assertEqual(f["config"], result[0]["config"])
+
+    def test_checkpoint_event_order(self):
+        from src_us_technical.data import archive, read
+        from src_us_technical.engine import restore
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from test_signals import bar
+
+        days = sessions("2026-12-01", "2026-12-11")
+        prices = {"NVDA": sample(days)}
+        sc = Scanner(prices, days)
+        t = sc.trackers["NVDA"]
+        t.step(days[0], bar(), {}, "range")
+        t.step(days[1], bar(High=103, Low=91, Close=92, rvol=1.6), {}, "range")
+        sc.last = days[1]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json.gz"
+            archive(path, clean(sc.state(), "__nan__"))
+            copy = Scanner(prices, days, restore(read(path)))
+
+        def step(scanner):
+            events = scanner.trackers["NVDA"].step(days[2], bar(Close=92, Low=90, High=93), {}, "range")
+            self.assertGreater(len(events), 1)
+            return encode(clean(events))
+
+        self.assertEqual(step(sc), step(copy))

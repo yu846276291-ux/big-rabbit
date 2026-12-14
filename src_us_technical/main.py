@@ -182,7 +182,13 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
     saved = read(cp) if cp.exists() else {}
     state = None
     last = saved.get("last")
-    if not recompute and last and last < start and fp.get(last) == saved["fingerprint"]:
+    if (
+        not recompute
+        and last
+        and "event_order" in saved["state"]
+        and last < start
+        and fp.get(last) == saved["fingerprint"]
+    ):
         state = restore(saved["state"])
     study, groups = summaries(root, end)
 

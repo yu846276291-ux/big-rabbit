@@ -2,7 +2,7 @@
 
 2026-12-14 本地 unittest，失败 0，跳过 0。测试夹具与实采证据分开，见 [验收记录](us-technical-verification.md)。
 
-## tests_technical · 44 项通过
+## tests_technical · 45 项通过
 
 模块 | 测试 | 结果
 ---|---|---
@@ -20,6 +20,7 @@ test_publish | `Publication.test_guard` | 通过
 test_publish | `Publication.test_race` | 通过
 test_reports | `Reports.test_chart` | 通过
 test_reports | `Reports.test_contract` | 通过
+test_research | `Research.test_checkpoint_event_order` | 通过
 test_research | `Research.test_exit` | 通过
 test_research | `Research.test_hands` | 通过
 test_research | `Research.test_prefix` | 通过
