@@ -168,5 +168,144 @@
     "hot_rsi": 75,
     "hot_atr": 2.5,
     "release": 3
+  },
+  "score": {
+    "trend": {
+      "close20": 20,
+      "ma20_50": 20,
+      "ma50_200": 20,
+      "slopes": 20,
+      "relative20": 20
+    },
+    "opportunity": {
+      "structure": {
+        "max": 25,
+        "normal": [
+          "close20",
+          "ma20_50",
+          "ma50_200",
+          "slope20",
+          "slope50"
+        ],
+        "D": [
+          "above5",
+          "above10",
+          "close20",
+          "slope5",
+          "hist_up"
+        ]
+      },
+      "relative": {
+        "max": 20,
+        "checks": [
+          "qqq20",
+          "sector20",
+          "qqq5",
+          "sector5",
+          "strength"
+        ]
+      },
+      "pattern": {
+        "max": 20,
+        "checks": [
+          "setup",
+          "confirmed"
+        ]
+      },
+      "volume": {
+        "max": 15,
+        "A": "dry",
+        "B": "breakout_volume",
+        "C": "expansion_volume",
+        "D": "rvol >= reversal_volume",
+        "reversal_volume": 1
+      },
+      "momentum": {
+        "max": 10,
+        "checks": [
+          "hist_up",
+          "rsi_ok"
+        ],
+        "rsi_min": 50
+      },
+      "position": {
+        "max": 10,
+        "checks": [
+          "inside",
+          "low_risk"
+        ]
+      }
+    },
+    "risk": {
+      "severe": 80,
+      "drop": 40,
+      "decay": 25,
+      "rebound": 25,
+      "hot": 20,
+      "middle": 40,
+      "reject": 15,
+      "top": 25,
+      "stall": 20
+    },
+    "missing": "zero per missing test; provisional; no active rank",
+    "priority": [
+      "quality",
+      "severe",
+      "risk",
+      "distance",
+      "confirmation",
+      "score",
+      "chain_cap",
+      "daily_cap"
+    ]
+  },
+  "selection": {
+    "focus": 80,
+    "candidate": 70,
+    "observe": 60,
+    "risk": 60,
+    "top": 5,
+    "chain": 2,
+    "alerts": 5,
+    "ai": 10,
+    "peers": 3
+  },
+  "research": {
+    "horizons": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "commission": 1,
+    "slippage": 5,
+    "sensitivity": {
+      "low": [
+        0,
+        0
+      ],
+      "medium": [
+        1,
+        5
+      ],
+      "high": [
+        2,
+        10
+      ]
+    },
+    "train_months": 24,
+    "test_months": 3,
+    "step_months": 3,
+    "small": 30,
+    "summary_h": 5,
+    "quantiles": [
+      0.1,
+      0.25,
+      0.75,
+      0.9
+    ]
+  },
+  "report": {
+    "chart_days": 120
   }
 }
