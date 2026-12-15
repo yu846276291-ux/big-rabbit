@@ -6,8 +6,12 @@ on:
   pull_request:
     paths:
       - 'src_us_technical/**'
+      - 'src_us/**'
       - 'config/us_technical_*.json'
+      - 'config/us_industry_chains.json'
+      - 'config/us_custom_securities.json'
       - 'docs/us-technical*'
+      - 'requirements-us.txt'
       - 'requirements-us-technical.txt'
       - 'tests_technical/**'
       - '.github/workflows/us_technical_radar.yml'

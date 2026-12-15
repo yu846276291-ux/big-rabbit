@@ -96,12 +96,17 @@ def publish(root, *, production=False):
             "origin/main",
             "--",
             "src_us_technical",
+            "src_us",
+            "requirements-us.txt",
+            "requirements-us-technical.txt",
+            "config/us_industry_chains.json",
+            "config/us_custom_securities.json",
             "config/us_technical_*",
             "docs/us-technical.schema.json",
             "docs/us-technical-evidence.json",
             "data/us_technical_forward",
         ).stdout:
-            raise ValueError("radar code changed; rerun on the new revision")
+            raise ValueError("radar inputs changed; rerun on latest main")
         if git("rebase", "origin/main", check=False).returncode:
             git("rebase", "--abort", check=False)
             raise ValueError("publication conflict; no push")
