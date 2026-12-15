@@ -1,0 +1,1425 @@
+{
+  "version": "2026.12.14-v1",
+  "effective_et": "2026-12-14T00:00:00-05:00",
+  "core": [
+    "NVDA",
+    "AMD",
+    "COHR",
+    "LITE",
+    "AAOI",
+    "FN",
+    "GLW",
+    "AXTI",
+    "CRDO",
+    "ALAB",
+    "MU",
+    "SNDK",
+    "WDC",
+    "STX",
+    "NTAP",
+    "P",
+    "AMAT",
+    "ASML",
+    "TSM",
+    "AMKR",
+    "CRWV",
+    "NBIS",
+    "IREN",
+    "MSFT",
+    "AMZN",
+    "DELL",
+    "SMCI",
+    "GEV",
+    "VRT",
+    "CEG",
+    "NRG",
+    "CCJ",
+    "LEU",
+    "OKLO",
+    "SMR",
+    "LMT",
+    "RTX",
+    "RKLB",
+    "ASTS",
+    "AVAV",
+    "KTOS",
+    "FTNT",
+    "PANW",
+    "PLTR",
+    "NOW",
+    "SYM",
+    "ROK",
+    "ISRG",
+    "IONQ",
+    "QBTS",
+    "COIN",
+    "MSTR",
+    "LLY",
+    "NVO"
+  ],
+  "added": [
+    "GOOGL",
+    "META",
+    "ORCL",
+    "HPE",
+    "CRM",
+    "ADBE",
+    "SNOW",
+    "DDOG",
+    "APP",
+    "CRWD",
+    "ZS",
+    "OKTA",
+    "CHKP",
+    "AMGN",
+    "GILD",
+    "REGN",
+    "MRK",
+    "MRNA",
+    "VKTX",
+    "XOM",
+    "CVX",
+    "NEE",
+    "JPM",
+    "GS",
+    "WMT",
+    "COST",
+    "CAT",
+    "ETN",
+    "PWR",
+    "GD",
+    "AVGO",
+    "ANET",
+    "LRCX",
+    "KLAC",
+    "MRVL",
+    "QCOM"
+  ],
+  "markets": {
+    "SPY": "标普500",
+    "QQQ": "纳斯达克100",
+    "DIA": "道琼斯工业",
+    "IWM": "罗素2000",
+    "RSP": "标普500等权"
+  },
+  "sectors": {
+    "XLK": "科技",
+    "XLF": "金融",
+    "XLV": "医疗健康",
+    "XLE": "能源",
+    "XLI": "工业",
+    "XLY": "可选消费",
+    "XLP": "必选消费",
+    "XLU": "公用事业",
+    "XLB": "材料",
+    "XLRE": "房地产",
+    "XLC": "通讯服务"
+  },
+  "themes": {
+    "SMH": "半导体",
+    "IGV": "软件",
+    "XBI": "生物科技",
+    "ITA": "美国航空航天与国防",
+    "URA": "铀及核工业",
+    "ARKK": "主动创新成长",
+    "KWEB": "中国互联网",
+    "IBIT": "现货比特币信托",
+    "GLD": "实物黄金信托",
+    "TLT": "美国长期国债",
+    "SOXX": "半导体",
+    "XSD": "修正等权半导体",
+    "CIBR": "网络安全",
+    "HACK": "网络安全产业",
+    "XAR": "修正等权航空航天与国防",
+    "UFO": "航天及卫星相关业务",
+    "URNM": "铀矿及实物铀敞口",
+    "NLR": "核能产业与铀",
+    "BOTZ": "机器人与自动化",
+    "QTUM": "量子计算及机器学习",
+    "AIQ": "人工智能与大数据",
+    "IBB": "生物科技",
+    "HYG": "美元高收益公司债",
+    "LQD": "美元投资级公司债"
+  },
+  "stocks": {
+    "NVDA": {
+      "id": "US-NVDA",
+      "name": "NVIDIA Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "芯片设计",
+      "tags": [
+        "芯片设计",
+        "科技",
+        "AI芯片及计算"
+      ],
+      "theme": "SMH"
+    },
+    "AMD": {
+      "id": "US-AMD",
+      "name": "Advanced Micro Devices, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "芯片设计",
+      "tags": [
+        "芯片设计",
+        "科技",
+        "AI芯片及计算"
+      ],
+      "theme": "SMH"
+    },
+    "AVGO": {
+      "id": "US-AVGO",
+      "name": "Broadcom Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "芯片设计",
+      "tags": [
+        "芯片设计",
+        "科技",
+        "AI芯片及计算",
+        "高速互联及网络设备"
+      ],
+      "theme": "SMH"
+    },
+    "MRVL": {
+      "id": "US-MRVL",
+      "name": "Marvell Technology, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "芯片设计",
+      "tags": [
+        "芯片设计",
+        "科技",
+        "AI芯片及计算",
+        "高速互联及网络设备"
+      ],
+      "theme": "SMH"
+    },
+    "QCOM": {
+      "id": "US-QCOM",
+      "name": "QUALCOMM Incorporated - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "芯片设计",
+      "tags": [
+        "芯片设计",
+        "科技",
+        "AI芯片及计算"
+      ],
+      "theme": "SMH"
+    },
+    "COHR": {
+      "id": "US-COHR",
+      "name": "Coherent Corp. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光通信",
+      "tags": [
+        "光通信",
+        "科技",
+        "光模块及光器件",
+        "光纤及光学材料"
+      ],
+      "theme": null
+    },
+    "LITE": {
+      "id": "US-LITE",
+      "name": "Lumentum Holdings Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光通信",
+      "tags": [
+        "光通信",
+        "科技",
+        "光模块及光器件"
+      ],
+      "theme": null
+    },
+    "AAOI": {
+      "id": "US-AAOI",
+      "name": "Applied Optoelectronics, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光通信",
+      "tags": [
+        "光通信",
+        "科技",
+        "光模块及光器件"
+      ],
+      "theme": null
+    },
+    "FN": {
+      "id": "US-FN",
+      "name": "Fabrinet Ordinary Shares",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光通信",
+      "tags": [
+        "光通信",
+        "科技",
+        "光模块及光器件"
+      ],
+      "theme": null
+    },
+    "GLW": {
+      "id": "US-GLW",
+      "name": "Corning Incorporated Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光学材料",
+      "tags": [
+        "光学材料",
+        "科技",
+        "光纤及光学材料"
+      ],
+      "theme": null
+    },
+    "AXTI": {
+      "id": "US-AXTI",
+      "name": "AXT Inc - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "光学材料",
+      "tags": [
+        "光学材料",
+        "科技",
+        "光纤及光学材料"
+      ],
+      "theme": null
+    },
+    "CRDO": {
+      "id": "US-CRDO",
+      "name": "Credo Technology Group Holding Ltd - Ordinary Shares",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "高速互联",
+      "tags": [
+        "高速互联",
+        "科技",
+        "高速互联及网络设备"
+      ],
+      "theme": "AIQ"
+    },
+    "ALAB": {
+      "id": "US-ALAB",
+      "name": "Astera Labs, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "高速互联",
+      "tags": [
+        "高速互联",
+        "科技",
+        "高速互联及网络设备"
+      ],
+      "theme": "AIQ"
+    },
+    "ANET": {
+      "id": "US-ANET",
+      "name": "Arista Networks, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "高速互联",
+      "tags": [
+        "高速互联",
+        "科技",
+        "高速互联及网络设备"
+      ],
+      "theme": "AIQ"
+    },
+    "MU": {
+      "id": "US-MU",
+      "name": "Micron Technology, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "存储",
+      "tags": [
+        "存储",
+        "科技",
+        "存储产业链",
+        "DRAM及综合存储",
+        "NAND及闪存"
+      ],
+      "theme": "SMH"
+    },
+    "SNDK": {
+      "id": "US-SNDK",
+      "name": "Sandisk Corporation - Common Stock When-Issued",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "存储",
+      "tags": [
+        "存储",
+        "科技",
+        "存储产业链",
+        "NAND及闪存"
+      ],
+      "theme": "SMH"
+    },
+    "WDC": {
+      "id": "US-WDC",
+      "name": "Western Digital Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "存储",
+      "tags": [
+        "存储",
+        "科技",
+        "存储产业链",
+        "机械硬盘"
+      ],
+      "theme": null
+    },
+    "STX": {
+      "id": "US-STX",
+      "name": "Seagate Technology Holdings PLC - Ordinary Shares (Ireland)",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "存储",
+      "tags": [
+        "存储",
+        "科技",
+        "存储产业链",
+        "机械硬盘"
+      ],
+      "theme": null
+    },
+    "NTAP": {
+      "id": "US-NTAP",
+      "name": "NetApp, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业存储",
+      "tags": [
+        "企业存储",
+        "科技",
+        "存储产业链",
+        "企业存储系统"
+      ],
+      "theme": null
+    },
+    "P": {
+      "id": "US-P",
+      "name": "Everpure, Inc. Class A common stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业存储",
+      "tags": [
+        "企业存储",
+        "科技",
+        "存储产业链",
+        "企业存储系统"
+      ],
+      "theme": null,
+      "aliases": {
+        "2026-04-17": "P",
+        "0001-01-01": "PSTG"
+      },
+      "source": "https://www.everpuredata.com/company/newsroom/press-releases/everpure-to-change-ticker-symbol.html"
+    },
+    "AMAT": {
+      "id": "US-AMAT",
+      "name": "Applied Materials, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "半导体设备",
+      "tags": [
+        "半导体设备",
+        "科技"
+      ],
+      "theme": "SOXX"
+    },
+    "ASML": {
+      "id": "US-ASML",
+      "name": "ASML Holding N.V. - New York Registry Shares",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "半导体设备",
+      "tags": [
+        "半导体设备",
+        "科技"
+      ],
+      "theme": "SOXX"
+    },
+    "LRCX": {
+      "id": "US-LRCX",
+      "name": "Lam Research Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "半导体设备",
+      "tags": [
+        "半导体设备",
+        "科技"
+      ],
+      "theme": "SOXX"
+    },
+    "KLAC": {
+      "id": "US-KLAC",
+      "name": "KLA Corporation  - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "半导体设备",
+      "tags": [
+        "半导体设备",
+        "科技"
+      ],
+      "theme": "SOXX"
+    },
+    "TSM": {
+      "id": "US-TSM",
+      "name": "Taiwan Semiconductor Manufacturing Company Ltd.",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "晶圆与封装",
+      "tags": [
+        "晶圆与封装",
+        "科技",
+        "晶圆制造及先进封装"
+      ],
+      "theme": "SMH"
+    },
+    "AMKR": {
+      "id": "US-AMKR",
+      "name": "Amkor Technology, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "晶圆与封装",
+      "tags": [
+        "晶圆与封装",
+        "科技",
+        "晶圆制造及先进封装"
+      ],
+      "theme": "SMH"
+    },
+    "CRWV": {
+      "id": "US-CRWV",
+      "name": "CoreWeave, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "算力托管",
+      "tags": [
+        "算力托管",
+        "科技",
+        "Neocloud及算力托管"
+      ],
+      "theme": "AIQ"
+    },
+    "NBIS": {
+      "id": "US-NBIS",
+      "name": "Nebius Group N.V. - Class A Ordinary Shares",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "算力托管",
+      "tags": [
+        "算力托管",
+        "科技",
+        "Neocloud及算力托管"
+      ],
+      "theme": "AIQ",
+      "aliases": {
+        "2024-08-21": "NBIS",
+        "0001-01-01": "YNDX"
+      },
+      "halted": [
+        [
+          "2022-02-28",
+          "2024-10-18"
+        ]
+      ],
+      "source": "https://www.nasdaq.com/press-release/nasdaq-resumes-trading-nebius-group-nv-2024-10-18"
+    },
+    "IREN": {
+      "id": "US-IREN",
+      "name": "IREN Limited - Ordinary Shares",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "算力托管",
+      "tags": [
+        "算力托管",
+        "科技",
+        "Neocloud及算力托管",
+        "比特币及加密资产相关"
+      ],
+      "theme": "AIQ"
+    },
+    "MSFT": {
+      "id": "US-MSFT",
+      "name": "Microsoft Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "云计算",
+      "tags": [
+        "云计算",
+        "科技",
+        "云计算及大型资本开支方"
+      ],
+      "theme": "AIQ"
+    },
+    "AMZN": {
+      "id": "US-AMZN",
+      "name": "Amazon.com, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Consumer Discretionary",
+      "sector": "XLY",
+      "chain": "云计算",
+      "tags": [
+        "云计算",
+        "可选消费",
+        "云计算及大型资本开支方"
+      ],
+      "theme": "AIQ"
+    },
+    "ORCL": {
+      "id": "US-ORCL",
+      "name": "Oracle Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "云计算",
+      "tags": [
+        "云计算",
+        "科技",
+        "云计算及大型资本开支方",
+        "企业软件"
+      ],
+      "theme": "AIQ"
+    },
+    "DELL": {
+      "id": "US-DELL",
+      "name": "Dell Technologies Inc. Class C Common Stock ",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "服务器",
+      "tags": [
+        "服务器",
+        "科技",
+        "AI服务器及硬件集成"
+      ],
+      "theme": null
+    },
+    "SMCI": {
+      "id": "US-SMCI",
+      "name": "Super Micro Computer, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "服务器",
+      "tags": [
+        "服务器",
+        "科技",
+        "AI服务器及硬件集成"
+      ],
+      "theme": null
+    },
+    "HPE": {
+      "id": "US-HPE",
+      "name": "Hewlett Packard Enterprise Company Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "服务器",
+      "tags": [
+        "服务器",
+        "科技",
+        "AI服务器及硬件集成"
+      ],
+      "theme": null
+    },
+    "GEV": {
+      "id": "US-GEV",
+      "name": "GE Vernova Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "电力基础设施",
+      "tags": [
+        "电力基础设施",
+        "工业",
+        "AI电力基础设施"
+      ],
+      "theme": null
+    },
+    "VRT": {
+      "id": "US-VRT",
+      "name": "Vertiv Holdings, LLC Class A Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "电力基础设施",
+      "tags": [
+        "电力基础设施",
+        "工业",
+        "AI电力基础设施"
+      ],
+      "theme": null
+    },
+    "ETN": {
+      "id": "US-ETN",
+      "name": "Eaton Corporation, PLC Ordinary Shares",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "电力基础设施",
+      "tags": [
+        "电力基础设施",
+        "工业",
+        "AI电力基础设施"
+      ],
+      "theme": null
+    },
+    "PWR": {
+      "id": "US-PWR",
+      "name": "Quanta Services, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "电力基础设施",
+      "tags": [
+        "电力基础设施",
+        "工业",
+        "AI电力基础设施"
+      ],
+      "theme": null
+    },
+    "CEG": {
+      "id": "US-CEG",
+      "name": "Constellation Energy Corporation - Common Stock When-Issued",
+      "exchange": "Q",
+      "industry": "Utilities",
+      "sector": "XLU",
+      "chain": "电力运营",
+      "tags": [
+        "电力运营",
+        "公用事业",
+        "成熟核电及综合电力运营"
+      ],
+      "theme": null
+    },
+    "NRG": {
+      "id": "US-NRG",
+      "name": "NRG Energy, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Utilities",
+      "sector": "XLU",
+      "chain": "电力运营",
+      "tags": [
+        "电力运营",
+        "公用事业",
+        "成熟核电及综合电力运营"
+      ],
+      "theme": null
+    },
+    "NEE": {
+      "id": "US-NEE",
+      "name": "NextEra Energy, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Utilities",
+      "sector": "XLU",
+      "chain": "电力运营",
+      "tags": [
+        "电力运营",
+        "公用事业"
+      ],
+      "theme": null
+    },
+    "CCJ": {
+      "id": "US-CCJ",
+      "name": "Cameco Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Energy",
+      "sector": "XLE",
+      "chain": "铀矿与燃料",
+      "tags": [
+        "铀矿与燃料",
+        "能源",
+        "铀矿及核燃料"
+      ],
+      "theme": "URA"
+    },
+    "LEU": {
+      "id": "US-LEU",
+      "name": "Centrus Energy Corp. Class A Common Stock",
+      "exchange": "N",
+      "industry": "Energy",
+      "sector": "XLE",
+      "chain": "铀矿与燃料",
+      "tags": [
+        "铀矿与燃料",
+        "能源",
+        "铀矿及核燃料"
+      ],
+      "theme": "URA"
+    },
+    "OKLO": {
+      "id": "US-OKLO",
+      "name": "Oklo Inc. Class A common stock",
+      "exchange": "N",
+      "industry": "Utilities",
+      "sector": "XLU",
+      "chain": "核反应堆",
+      "tags": [
+        "核反应堆",
+        "公用事业",
+        "小型反应堆及先进核能"
+      ],
+      "theme": "NLR"
+    },
+    "SMR": {
+      "id": "US-SMR",
+      "name": "NuScale Power Corporation Class A Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "核反应堆",
+      "tags": [
+        "核反应堆",
+        "工业",
+        "小型反应堆及先进核能"
+      ],
+      "theme": "NLR"
+    },
+    "LMT": {
+      "id": "US-LMT",
+      "name": "Lockheed Martin Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "国防",
+      "tags": [
+        "国防",
+        "工业",
+        "传统航空航天及国防"
+      ],
+      "theme": "ITA"
+    },
+    "RTX": {
+      "id": "US-RTX",
+      "name": "RTX Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "国防",
+      "tags": [
+        "国防",
+        "工业",
+        "传统航空航天及国防"
+      ],
+      "theme": "ITA"
+    },
+    "GD": {
+      "id": "US-GD",
+      "name": "General Dynamics Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "国防",
+      "tags": [
+        "国防",
+        "工业",
+        "传统航空航天及国防"
+      ],
+      "theme": "ITA"
+    },
+    "RKLB": {
+      "id": "US-RKLB",
+      "name": "Rocket Lab Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "商业航天",
+      "tags": [
+        "商业航天",
+        "工业",
+        "商业航天及卫星通信"
+      ],
+      "theme": "UFO"
+    },
+    "ASTS": {
+      "id": "US-ASTS",
+      "name": "AST SpaceMobile, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Communication Services",
+      "sector": "XLC",
+      "chain": "商业航天",
+      "tags": [
+        "商业航天",
+        "通讯服务",
+        "商业航天及卫星通信"
+      ],
+      "theme": "UFO"
+    },
+    "AVAV": {
+      "id": "US-AVAV",
+      "name": "AeroVironment, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "无人机",
+      "tags": [
+        "无人机",
+        "工业",
+        "无人机及新型国防装备"
+      ],
+      "theme": "XAR"
+    },
+    "KTOS": {
+      "id": "US-KTOS",
+      "name": "Kratos Defense & Security Solutions, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "无人机",
+      "tags": [
+        "无人机",
+        "工业",
+        "无人机及新型国防装备"
+      ],
+      "theme": "XAR"
+    },
+    "FTNT": {
+      "id": "US-FTNT",
+      "name": "Fortinet, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "PANW": {
+      "id": "US-PANW",
+      "name": "Palo Alto Networks, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "CRWD": {
+      "id": "US-CRWD",
+      "name": "CrowdStrike Holdings, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "ZS": {
+      "id": "US-ZS",
+      "name": "Zscaler, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "OKTA": {
+      "id": "US-OKTA",
+      "name": "Okta, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "CHKP": {
+      "id": "US-CHKP",
+      "name": "Check Point Software Technologies Ltd. - Ordinary Shares",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "网安",
+      "tags": [
+        "网安",
+        "科技",
+        "网络安全"
+      ],
+      "theme": "CIBR"
+    },
+    "PLTR": {
+      "id": "US-PLTR",
+      "name": "Palantir Technologies Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "NOW": {
+      "id": "US-NOW",
+      "name": "ServiceNow, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "CRM": {
+      "id": "US-CRM",
+      "name": "Salesforce, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "ADBE": {
+      "id": "US-ADBE",
+      "name": "Adobe Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "SNOW": {
+      "id": "US-SNOW",
+      "name": "Snowflake Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "DDOG": {
+      "id": "US-DDOG",
+      "name": "Datadog, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "企业软件",
+      "tags": [
+        "企业软件",
+        "科技",
+        "企业软件及AI应用"
+      ],
+      "theme": "IGV"
+    },
+    "SYM": {
+      "id": "US-SYM",
+      "name": "Symbotic Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "自动化",
+      "tags": [
+        "自动化",
+        "工业",
+        "机器人及工业自动化"
+      ],
+      "theme": "BOTZ"
+    },
+    "ROK": {
+      "id": "US-ROK",
+      "name": "Rockwell Automation, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "自动化",
+      "tags": [
+        "自动化",
+        "工业",
+        "机器人及工业自动化"
+      ],
+      "theme": "BOTZ"
+    },
+    "ISRG": {
+      "id": "US-ISRG",
+      "name": "Intuitive Surgical, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "自动化",
+      "tags": [
+        "自动化",
+        "医疗健康",
+        "机器人及工业自动化"
+      ],
+      "theme": "BOTZ"
+    },
+    "IONQ": {
+      "id": "US-IONQ",
+      "name": "IonQ, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "量子计算",
+      "tags": [
+        "量子计算",
+        "科技"
+      ],
+      "theme": "QTUM"
+    },
+    "QBTS": {
+      "id": "US-QBTS",
+      "name": "D-Wave Quantum Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "量子计算",
+      "tags": [
+        "量子计算",
+        "科技"
+      ],
+      "theme": "QTUM"
+    },
+    "COIN": {
+      "id": "US-COIN",
+      "name": "Coinbase Global, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Financials",
+      "sector": "XLF",
+      "chain": "数字资产",
+      "tags": [
+        "数字资产",
+        "金融",
+        "比特币及加密资产相关"
+      ],
+      "theme": "IBIT"
+    },
+    "MSTR": {
+      "id": "US-MSTR",
+      "name": "Strategy Inc - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Information Technology",
+      "sector": "XLK",
+      "chain": "数字资产",
+      "tags": [
+        "数字资产",
+        "科技",
+        "比特币及加密资产相关"
+      ],
+      "theme": "IBIT"
+    },
+    "LLY": {
+      "id": "US-LLY",
+      "name": "Eli Lilly and Company Common Stock",
+      "exchange": "N",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "创新药",
+      "tags": [
+        "创新药",
+        "医疗健康",
+        "创新药及GLP-1"
+      ],
+      "theme": null
+    },
+    "NVO": {
+      "id": "US-NVO",
+      "name": "Novo Nordisk A/S Common Stock",
+      "exchange": "N",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "创新药",
+      "tags": [
+        "创新药",
+        "医疗健康",
+        "创新药及GLP-1"
+      ],
+      "theme": null
+    },
+    "MRK": {
+      "id": "US-MRK",
+      "name": "Merck & Company, Inc. Common Stock (new)",
+      "exchange": "N",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "创新药",
+      "tags": [
+        "创新药",
+        "医疗健康"
+      ],
+      "theme": null
+    },
+    "AMGN": {
+      "id": "US-AMGN",
+      "name": "Amgen Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "生物科技",
+      "tags": [
+        "生物科技",
+        "医疗健康",
+        "创新药及GLP-1"
+      ],
+      "theme": "IBB"
+    },
+    "GILD": {
+      "id": "US-GILD",
+      "name": "Gilead Sciences, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "生物科技",
+      "tags": [
+        "生物科技",
+        "医疗健康"
+      ],
+      "theme": "IBB"
+    },
+    "REGN": {
+      "id": "US-REGN",
+      "name": "Regeneron Pharmaceuticals, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "生物科技",
+      "tags": [
+        "生物科技",
+        "医疗健康"
+      ],
+      "theme": "IBB"
+    },
+    "MRNA": {
+      "id": "US-MRNA",
+      "name": "Moderna, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "生物科技",
+      "tags": [
+        "生物科技",
+        "医疗健康",
+        "创新药及GLP-1"
+      ],
+      "theme": "XBI"
+    },
+    "VKTX": {
+      "id": "US-VKTX",
+      "name": "Viking Therapeutics, Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Health Care",
+      "sector": "XLV",
+      "chain": "生物科技",
+      "tags": [
+        "生物科技",
+        "医疗健康",
+        "创新药及GLP-1"
+      ],
+      "theme": "XBI"
+    },
+    "GOOGL": {
+      "id": "US-GOOGL",
+      "name": "Alphabet Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Communication Services",
+      "sector": "XLC",
+      "chain": "数字广告",
+      "tags": [
+        "数字广告",
+        "通讯服务",
+        "云计算及大型资本开支方"
+      ],
+      "theme": null
+    },
+    "META": {
+      "id": "US-META",
+      "name": "Meta Platforms, Inc. - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Communication Services",
+      "sector": "XLC",
+      "chain": "数字广告",
+      "tags": [
+        "数字广告",
+        "通讯服务",
+        "云计算及大型资本开支方"
+      ],
+      "theme": null
+    },
+    "APP": {
+      "id": "US-APP",
+      "name": "Applovin Corporation - Class A Common Stock",
+      "exchange": "Q",
+      "industry": "Communication Services",
+      "sector": "XLC",
+      "chain": "数字广告",
+      "tags": [
+        "数字广告",
+        "通讯服务",
+        "企业软件及AI应用"
+      ],
+      "theme": null
+    },
+    "XOM": {
+      "id": "US-XOM",
+      "name": "ExxonMobil Holdings Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Energy",
+      "sector": "XLE",
+      "chain": "石油天然气",
+      "tags": [
+        "石油天然气",
+        "能源"
+      ],
+      "theme": null
+    },
+    "CVX": {
+      "id": "US-CVX",
+      "name": "Chevron Corporation Common Stock",
+      "exchange": "N",
+      "industry": "Energy",
+      "sector": "XLE",
+      "chain": "石油天然气",
+      "tags": [
+        "石油天然气",
+        "能源"
+      ],
+      "theme": null
+    },
+    "JPM": {
+      "id": "US-JPM",
+      "name": "JP Morgan Chase & Co. Common Stock",
+      "exchange": "N",
+      "industry": "Financials",
+      "sector": "XLF",
+      "chain": "金融服务",
+      "tags": [
+        "金融服务",
+        "金融"
+      ],
+      "theme": null
+    },
+    "GS": {
+      "id": "US-GS",
+      "name": "Goldman Sachs Group, Inc. (The) Common Stock",
+      "exchange": "N",
+      "industry": "Financials",
+      "sector": "XLF",
+      "chain": "金融服务",
+      "tags": [
+        "金融服务",
+        "金融"
+      ],
+      "theme": null
+    },
+    "WMT": {
+      "id": "US-WMT",
+      "name": "Walmart Inc. - Common Stock",
+      "exchange": "Q",
+      "industry": "Consumer Staples",
+      "sector": "XLP",
+      "chain": "零售",
+      "tags": [
+        "零售",
+        "必选消费"
+      ],
+      "theme": null
+    },
+    "COST": {
+      "id": "US-COST",
+      "name": "Costco Wholesale Corporation - Common Stock",
+      "exchange": "Q",
+      "industry": "Consumer Staples",
+      "sector": "XLP",
+      "chain": "零售",
+      "tags": [
+        "零售",
+        "必选消费"
+      ],
+      "theme": null
+    },
+    "CAT": {
+      "id": "US-CAT",
+      "name": "Caterpillar, Inc. Common Stock",
+      "exchange": "N",
+      "industry": "Industrials",
+      "sector": "XLI",
+      "chain": "工程机械",
+      "tags": [
+        "工程机械",
+        "工业"
+      ],
+      "theme": null
+    }
+  },
+  "sources": {
+    "listing": "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt",
+    "checked": "2026-12-14",
+    "industry": [
+      "config/us_custom_securities.json",
+      "src_us/universe_fallback.json"
+    ]
+  }
+}

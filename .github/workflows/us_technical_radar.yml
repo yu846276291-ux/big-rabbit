@@ -1,0 +1,106 @@
+name: 美股技术面雷达
+on:
+  schedule:
+    - cron: '35 21 * * 1-5'
+    - cron: '45 22 * * 1-5'
+  pull_request:
+    paths:
+      - 'src_us_technical/**'
+      - 'src_us/**'
+      - 'config/us_technical_*.json'
+      - 'config/us_industry_chains.json'
+      - 'config/us_custom_securities.json'
+      - 'docs/us-technical*'
+      - 'requirements-us.txt'
+      - 'requirements-us-technical.txt'
+      - 'tests_technical/**'
+      - '.github/workflows/us_technical_radar.yml'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 指定日期仅做重建预演，前瞻发布请留空
+        type: string
+      start:
+        description: 回补起始日，与 date 互斥
+        type: string
+      end:
+        description: 回补结束日
+        type: string
+      recompute:
+        description: 重新计算并核验数据
+        type: boolean
+        default: false
+      dry_run:
+        description: 预演，不提交
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.date || inputs.start || inputs.end))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-us-technical.txt -r requirements.txt
+      - run: python -m unittest discover -s tests_technical -v
+      - run: env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY python -m unittest discover -s tests -v
+      - if: github.event_name == 'workflow_dispatch'
+        env:
+          DAY: ${{ inputs.date }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          REDO: ${{ inputs.recompute }}
+        run: |
+          args=(--dry-run)
+          if [[ -n "$DAY" ]]; then args+=(--date "$DAY"); fi
+          if [[ -n "$START" ]]; then args+=(--start "$START"); fi
+          if [[ -n "$END" ]]; then args+=(--end "$END"); fi
+          if [[ "$REDO" == true ]]; then args+=(--refresh --recompute); fi
+          python -m src_us_technical.main "${args[@]}"
+  production:
+    if: >-
+      github.event_name != 'pull_request' && github.repository == 'yu846276291-ux/big-rabbit' &&
+      github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && !inputs.date && !inputs.start && !inputs.end))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    concurrency:
+      group: us-daily-report-${{ github.ref }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements-us.txt
+            requirements-us-technical.txt
+      - run: python -m pip install -r requirements-us-technical.txt
+      - run: python -m unittest discover -s tests_technical -v
+      - name: 收盘后冻结前瞻记录与报告
+        env:
+          RADAR_PRODUCTION: 'true'
+          REDO: ${{ inputs.recompute }}
+        run: |
+          args=(--scheduled)
+          if [[ "$REDO" == true ]]; then args+=(--refresh --recompute); fi
+          python -m src_us_technical.main "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: 原子发布三份入口与关联的前瞻记录
+        env:
+          RADAR_PRODUCTION: 'true'
+        run: python -m src_us_technical.publish
