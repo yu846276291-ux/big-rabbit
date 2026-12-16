@@ -1,8 +1,14 @@
 from unittest import TestCase
+from unittest.mock import patch
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
 import pandas as pd
 from src_us_technical.data import (
+    ACTIONS,
+    CLOSES,
+    D,
+    FIELDS,
     UNIVERSE,
     audit,
     coverage,
@@ -13,6 +19,8 @@ from src_us_technical.data import (
     symbols,
     split,
     get_prices,
+    yahoo,
+    yf,
 )
 
 
@@ -28,6 +36,136 @@ def sample(index):
         ),
         index=index,
     )
+
+
+def batch(**frames):
+    return pd.concat(frames, axis=1, names=["Ticker", "Price"])
+
+
+class YahooTests(TestCase):
+    prev = "2026-12-14"
+    day = "2026-12-15"
+
+    def test_sparse_actions_only(self):
+        f = sample([self.prev, self.day])
+        f.loc[self.day, ACTIONS] = float("nan")
+        g, issues = validate(f, list(f.index), {})
+        self.assertFalse(issues)
+        self.assertEqual(g[ACTIONS].to_numpy().tolist(), [[0, 0], [0, 0]])
+        self.assertEqual(g.loc[self.day, FIELDS[:6]].tolist(), f.loc[self.day, FIELDS[:6]].tolist())
+        self.assertFalse(split(f.drop(columns="Dividends"), ["NVDA"]))
+
+    def test_actions_preserved_and_malformed_rejected(self):
+        f = sample([self.prev, self.day])
+        f.loc[self.prev, ACTIONS] = [1.25, float("nan")]
+        f.loc[self.day, ACTIONS] = [float("nan"), 0.2]
+        g, _ = validate(f, list(f.index), {})
+        self.assertEqual(g[ACTIONS].to_numpy().tolist(), [[1.25, 0], [0, 0.2]])
+        for field in ACTIONS:
+            for value in ("unknown", float("inf"), -1):
+                with self.subTest(field=field, value=value):
+                    bad = f.astype(object)
+                    bad.loc[self.day, field] = value
+                    self.assertNotIn(self.day, validate(bad, list(f.index), {})[0].index)
+
+    def test_strict_ohlcv_and_adjusted_close(self):
+        for field in FIELDS[:6]:
+            for value in (float("nan"), float("inf"), 0):
+                with self.subTest(field=field, value=value):
+                    f = sample([self.day])
+                    f.loc[self.day, field] = value
+                    self.assertTrue(validate(f, [self.day], {})[0].empty)
+        f = sample([self.day])
+        f.loc[self.day, "Close"] = 101
+        f.loc[self.day, "Low"] = f.loc[self.day, "Open"] + 0.01
+        self.assertTrue(validate(f, [self.day], {})[0].empty)
+
+    def test_single_session_close_recovery(self):
+        f = sample([self.prev, self.day])
+        f.loc[self.day, CLOSES] = float("nan")
+        f.loc[self.day, "Dividends"] = 0.25
+        fresh = f.tail(1).copy()
+        f.loc[self.day, "Stock Splits"] = float("nan")
+        fresh.loc[self.day, CLOSES] = [101.0, 100.25]
+        first = batch(COHR=f, SPY=sample([self.prev, self.day]))
+        with patch.object(yf, "download", side_effect=[first, batch(COHR=fresh)]) as download:
+            bars = yahoo(["SPY", "COHR"], self.prev, self.day)
+        self.assertEqual(download.call_args.args[0], ["COHR"])
+        self.assertEqual(download.call_args.kwargs["start"], self.day)
+        self.assertEqual(str(download.call_args.kwargs["end"]), "2026-12-16")
+        self.assertEqual(bars["COHR"].at[self.prev, "Close"], 100)
+        self.assertEqual(bars["COHR"].loc[self.day, CLOSES].tolist(), [101, 100.25])
+        self.assertEqual(bars["COHR"].at[self.day, "Dividends"], 0.25)
+        self.assertEqual(bars["SPY"].at[self.day, "Close"], 100)
+
+    def test_missing_day_and_unverified_replacement(self):
+        f = sample([self.prev, self.day])
+        f.loc[self.day, "Adj Close"] = float("nan")
+        today = sample([self.day])
+        for other in (
+            sample([self.prev]),
+            pd.concat([today, today]),
+            today.assign(Volume=1001),
+            today.assign(Close=101),
+            today.assign(Dividends=0.5),
+            today.assign(**{"Adj Close": float("nan")}),
+        ):
+            with patch.object(yf, "download", side_effect=[batch(SPY=f), batch(SPY=other)]):
+                raw = yahoo(["SPY"], self.prev, self.day)["SPY"]
+            self.assertNotIn(self.day, validate(raw, [self.day], {})[0].index)
+        with patch.object(yf, "download", return_value=batch(SPY=f.head(1))):
+            raw = yahoo(["SPY"], self.prev, self.day)["SPY"]
+        self.assertNotIn(self.day, raw.index)
+
+    def test_yfinance_multiindex(self):
+        # Exercise the pinned library's actual ticker alignment and MultiIndex assembly offline.
+        def history(ticker, **kwargs):
+            f = sample(pd.to_datetime([self.prev, self.day]))
+            if ticker.ticker == "SPY":
+                f["Capital Gains"] = 0.0
+                return f
+            return f.tail(1).assign(Close=101.0)
+
+        with patch.object(yf.Ticker, "history", history):
+            raw = yahoo(["SPY", "COHR"], self.prev, self.day)
+        self.assertEqual(list(raw["COHR"].index), [self.day])
+        self.assertEqual(raw["COHR"].at[self.day, "Close"], 101)
+        self.assertEqual(raw["SPY"].at[self.day, "Close"], 100)
+
+    def test_sqlite_lock_and_partial_batch_retry(self):
+        calls, delays = [], []
+
+        def download(names, *, start, end, threads, **kwargs):
+            calls.append((list(names), threads))
+            f = sample(pd.to_datetime(sessions(start, self.day)))
+            if len(calls) == 2:
+                # yfinance can swallow worker exceptions and return an empty ticker.
+                return batch(SPY=f, COHR=f.iloc[:0], QQQ=f.iloc[:0])
+            if len(calls) == 3:
+                raise sqlite3.OperationalError("database is locked")
+            return batch(**{s: f.assign(Close=101.0 if s == "COHR" else 100.0) for s in names})
+
+        with TemporaryDirectory() as t, patch.object(yf, "download", side_effect=download):
+            root = Path(t)
+            info = collect(root, self.day, ["NVDA", "SPY", "COHR", "QQQ"], sleep=delays.append)
+            prices = get_prices(root)
+        self.assertEqual(calls[0], (["NVDA"], False))
+        self.assertEqual(calls[1], (["SPY", "COHR", "QQQ"], D["threads"]))
+        self.assertEqual(calls[2:], [(["COHR", "QQQ"], False)] * 2)
+        self.assertEqual(delays, [1, 2])
+        self.assertEqual(info["details"]["SPY"]["attempts"], 1)
+        self.assertEqual(prices["SPY"].at[self.day, "Close"], 100)
+        self.assertEqual(prices["COHR"].at[self.day, "Close"], 101)
+
+    def test_lock_exhaustion_excludes_cached_target(self):
+        with TemporaryDirectory() as t:
+            root = Path(t)
+            with patch.object(yf, "download", return_value=batch(SPY=sample([self.day]))):
+                collect(root, self.day, ["SPY"], sleep=lambda _: None)
+            with patch.object(yf, "download", side_effect=sqlite3.OperationalError("database is locked")):
+                info = collect(root, self.day, ["SPY"], sleep=lambda _: None, refresh=True)
+        self.assertEqual(info["details"]["SPY"]["attempts"], D["attempts"])
+        self.assertEqual(info["coverage"]["missing"]["SPY"], "collection_failed")
 
 
 class DataTests(TestCase):
