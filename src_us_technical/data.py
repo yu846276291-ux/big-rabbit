@@ -23,6 +23,8 @@ RULES = json.loads((ROOT / "config/us_technical_rules.json").read_bytes())
 D = RULES["data"]
 CAL = calendars.get_calendar("NYSE")
 FIELDS = ["Open", "High", "Low", "Close", "Volume", "Adj Close", "Dividends", "Stock Splits"]
+CLOSES = ["Close", "Adj Close"]
+ACTIONS = ["Dividends", "Stock Splits"]
 SOURCE = "Yahoo/yfinance-" + yf.__version__ + "/1d-v1"
 
 
@@ -105,7 +107,7 @@ def split(frame, names):
             f = frame
         else:
             continue
-        if not set(FIELDS) <= set(f):
+        if not f.columns.is_unique or not set(FIELDS) <= set(f):
             continue
         f = f.dropna(subset=FIELDS[:4], how="all").copy()
         idx = pd.DatetimeIndex(f.index)
@@ -114,7 +116,7 @@ def split(frame, names):
     return out
 
 
-def yahoo(names, start, end):
+def _download(names, start, end, serial):
     f = yf.download(
         names,
         start=start,
@@ -130,14 +132,58 @@ def yahoo(names, start, end):
         multi_level_index=True,
         ignore_tz=True,
         progress=False,
-        threads=D["threads"],
+        threads=False if serial or len(names) == 1 else D["threads"],
         timeout=D["timeout"],
     )
     return split(f, names)
 
 
+def yahoo(names, start, end, *, serial=False):
+    bars = _download(names, start, end, serial)
+    if start == end:
+        return bars
+
+    # Yahoo can return null closes on the last daily bar of a multi-day request.
+    # Request exactly that session, never infer a close or adjustment factor.
+    pending = {}
+    for name, frame in bars.items():
+        target = frame.loc[frame.index == end, FIELDS]
+        if len(target) == 1 and target[CLOSES].isna().any(axis=None):
+            pending[name] = target.iloc[0]
+    if not pending:
+        return bars
+    try:
+        single = _download(list(pending), end, end, serial)
+    except Exception as exc:
+        # Keep unaffected symbols. collect() retries only the invalid ones.
+        logging.warning("Yahoo single-day %s: %s", end, type(exc).__name__)
+        return bars
+    recovered = 0
+    for name, original in pending.items():
+        candidate = single.get(name)
+        if candidate is None or list(candidate.index) != [end]:
+            continue
+        row = candidate.iloc[0][FIELDS]
+        missing = original[CLOSES].isna()
+        fields = missing.index[missing].tolist()
+        # Both responses must agree on the same bar, including any real actions.
+        no_action = dict.fromkeys(ACTIONS, 0.0)
+        known = original.drop(fields).fillna(no_action)
+        same = row[known.index].fillna(no_action).eq(known)
+        if not same.fillna(False).all() or row[fields].isna().any():
+            continue
+        bars[name].loc[end, fields] = row[fields].to_numpy()
+        bars[name].attrs["single_day_fields"] = fields
+        recovered += 1
+    print("Yahoo", end, "single-day closes before validation", recovered, "/", len(pending), flush=True)
+    return bars
+
+
 def validate(f, days, meta):
     x = f[FIELDS].apply(pd.to_numeric, errors="coerce").astype(float)
+    # Only original nulls in present, sparse event columns denote no action.
+    # Conversion errors, infinities and negative amounts must still fail.
+    x[ACTIONS] = x[ACTIONS].mask(f[ACTIONS].isna(), 0.0)
     bad = {d: "duplicate" for d in x.index[x.index.duplicated()]}
     x = x.loc[~x.index.duplicated(keep=False)]
     ok = (
@@ -253,6 +299,8 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
             attempts=attempt + 1,
             received=len(clean),
         )
+        if raw.attrs.get("single_day_fields"):
+            info["single_day_fields"] = raw.attrs["single_day_fields"]
         if clean.empty or (not old.empty and len(old.index.intersection(days).difference(clean.index))):
             info.update(retry_full=True, error="collection_failed" if clean.empty else "regression")
         else:
@@ -281,13 +329,20 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
 
     while pending:
         start, batch = pending.popitem()
-        for i in range(0, len(batch), D["batch"]):
-            group = batch[i : i + D["batch"]]
+        groups = [batch[i : i + D["batch"]] for i in range(0, len(batch), D["batch"])]
+        if fetch is yahoo and not manifest["details"] and len(groups[0]) > 1:
+            # Initialise yfinance's timezone and cookie SQLite stores on one thread.
+            groups[:1] = [groups[0][:1], groups[0][1:]]
+        for group in groups:
             for a in range(D["attempts"]):
                 try:
-                    raw = fetch(group, start, end)
+                    # yfinance also reports worker errors (including SQLite locks)
+                    # as empty ticker frames. Retry the remaining tickers serially.
+                    options = {"serial": a > 0} if fetch is yahoo else {}
+                    raw = fetch(group, start, end, **options)
                 except Exception as exc:
-                    logging.warning("Yahoo %s %s", type(exc).__name__, group)
+                    reason = "database is locked" if "database is locked" in str(exc) else type(exc).__name__
+                    logging.warning("Yahoo %s %s", reason, group)
                     raw = {}
                 again = []
                 for s in group:
