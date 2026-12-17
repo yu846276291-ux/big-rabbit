@@ -635,21 +635,8 @@
     ]
   },
   "concept_source": "同花顺概念指数相邻交易日收盘价",
-  "concept_count": 342,
-  "concept_missing": [
-    "AI智能体",
-    "BC电池",
-    "ERP概念",
-    "PM2.5",
-    "人脸识别",
-    "人造肉",
-    "可控核聚变",
-    "在线教育",
-    "烟草",
-    "苹果概念",
-    "虚拟电厂",
-    "金属回收"
-  ],
+  "concept_count": 354,
+  "concept_missing": [],
   "concept_universe_count": 354,
   "concept_directory_verified": true,
   "concept_rows": [
@@ -846,10 +833,12 @@
     {
       "code": "300134",
       "name": "PM2.5",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.2526,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1458.696,
+      "previous_close": 1455.02
     },
     {
       "code": "300157",
@@ -1004,10 +993,12 @@
     {
       "code": "300309",
       "name": "苹果概念",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 1.2976,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 4787.896,
+      "previous_close": 4726.563
     },
     {
       "code": "300316",
@@ -1552,10 +1543,12 @@
     {
       "code": "301107",
       "name": "金属回收",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.0819,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 925.061,
+      "previous_close": 924.304
     },
     {
       "code": "301117",
@@ -1630,10 +1623,12 @@
     {
       "code": "301166",
       "name": "人脸识别",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.9335,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1147.676,
+      "previous_close": 1137.061
     },
     {
       "code": "301171",
@@ -1698,10 +1693,12 @@
     {
       "code": "301227",
       "name": "在线教育",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "HTTP 502",
-      "close_check": "pending"
+      "pct": 0.6206,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 2700.459,
+      "previous_close": 2683.803
     },
     {
       "code": "301229",
@@ -2696,10 +2693,12 @@
     {
       "code": "308517",
       "name": "人造肉",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.1576,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1389.832,
+      "previous_close": 1387.645
     },
     {
       "code": "308525",
@@ -2774,10 +2773,12 @@
     {
       "code": "308560",
       "name": "烟草",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.2259,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1277.447,
+      "previous_close": 1274.568
     },
     {
       "code": "308566",
@@ -3122,10 +3123,12 @@
     {
       "code": "308761",
       "name": "虚拟电厂",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": -0.2627,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1243.452,
+      "previous_close": 1246.727
     },
     {
       "code": "308774",
@@ -3690,10 +3693,12 @@
     {
       "code": "309058",
       "name": "ERP概念",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.0145,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1150.919,
+      "previous_close": 1150.752
     },
     {
       "code": "309060",
@@ -3758,10 +3763,12 @@
     {
       "code": "309084",
       "name": "BC电池",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": -0.7404,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 920.523,
+      "previous_close": 927.389
     },
     {
       "code": "309085",
@@ -3866,10 +3873,12 @@
     {
       "code": "309108",
       "name": "可控核聚变",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "闭市快照与日线点位不符",
-      "close_check": "pending"
+      "pct": 0.8839,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1880.695,
+      "previous_close": 1864.218
     },
     {
       "code": "309113",
@@ -4104,10 +4113,12 @@
     {
       "code": "309183",
       "name": "AI智能体",
-      "pct": null,
-      "source": "同花顺概念指数日线",
-      "status": "HTTP 502",
-      "close_check": "pending"
+      "pct": 0.682,
+      "source": "同花顺同指数近期日线及日期快照核验",
+      "status": "ok",
+      "close_check": "verified",
+      "close": 1199.163,
+      "previous_close": 1191.04
     },
     {
       "code": "309184",
