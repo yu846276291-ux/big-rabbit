@@ -8,18 +8,21 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 from src_us_options import pilot as p
+from tests_us_options.simulate import CAL, make_contract, simulate
 
 START = date(2026, 12, 21)
 NOW = datetime(2026, 12, 22, 17, 30, tzinfo=p.ET)
 CLOSE = NOW.replace(hour=16, minute=0)
-CAL = [{"date": f"2026-12-{i}", "close": "13:00" if i == 24 else "16:00"}
-       for i in [21, 22, 23, 24, 28, 29, 30, 31]]
 SYM = "MU261231C00100000"
+PUT = "MU261231P00100000"
 
 
 def contract(name=SYM):
-    return {"underlying_symbol": "MU", "symbol": name, "size": "100",
-            "open_interest": "0", "open_interest_date": "2026-12-21"}
+    return dict(make_contract("MU", "put" if name == PUT else "call", 100, START), symbol=name)
+
+
+def parsed(name=SYM):
+    return p.standard_contract(contract(name), "MU", CLOSE.date())
 
 
 def snap(t="2026-12-22T20:59:59.987654321Z", bid=0.8, ask=0.9):
@@ -54,12 +57,51 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(p.trading_window(fake(), START + timedelta(days=7), NOW)[0],
                          "before_start")
 
+    def test_daily_holiday_and_open(self):
+        self.assertEqual(p.trading_window(fake([]), None, NOW)[0], "non_trading_day")
+        api = fake([CAL[1]])
+        self.assertEqual(p.trading_window(api, None, NOW), ("daily", CLOSE))
+        self.assertEqual(api.get.call_args.kwargs, {"start": NOW.date(), "end": NOW.date()})
+
+    def test_verify_latest_before_open(self):
+        early = NOW.replace(hour=3)
+        api = fake(CAL[:2])
+        with patch.object(p, "probe", return_value={"status": "ok"}) as probe:
+            r = p.collect(api, None, early, lambda: early, verify_latest=True)
+        self.assertEqual(r["us_date"], "2026-12-21")
+        self.assertEqual(r["session"], "verify_latest")
+        self.assertEqual(probe.call_args.args[-1], CLOSE - timedelta(days=1))
+        self.assertFalse(r["before_deadline"])
+        self.assertIn("不计入", p.summary(r))
+
+    def test_verify_latest_does_not_mix_intraday_snapshots(self):
+        for hour in [10, 15, 16]:
+            window = p.trading_window(fake(CAL[:2]), None, NOW.replace(hour=hour),
+                                      verify_latest=True)
+            self.assertEqual(window, ("too_early", None))
+
+    def test_malformed_or_unrelated_calendar(self):
+        for response in (None, CAL, [CAL[1]] * 2, [None], [dict(CAL[1], close="27:00")]):
+            with self.assertRaisesRegex(p.Problem, "bad_calendar"):
+                p.trading_window(fake(response), None, NOW)
+
     def test_dst(self):
         self.assertEqual(NOW.astimezone(p.CN).hour, 6)
         self.assertEqual(NOW.replace(month=7, hour=18).astimezone(p.CN).hour, 6)
 
 
 class DataTest(unittest.TestCase):
+    def test_simulated_five_sessions(self):
+        for i in range(5):
+            r = simulate(i)
+            self.assertEqual((r["status"], r["session"], r["ok_symbols"]), ("ok", i + 1, 10))
+            self.assertEqual(r["us_date"], CAL[i]["date"])
+            self.assertEqual(r["limited"], int(i == 0))
+            self.assertEqual(r["results"]["SPY"]["limited"], r["limited"])
+            self.assertEqual(sum(x["calls"] for x in r["results"].values()), r["calls"] - 1)
+            self.assertEqual(r["results"]["QQQ"]["missing_pct"], {"iv": 20, "gamma": 20})
+            self.assertIn("离线模拟", p.summary(r, simulated=True))
+
     def test_oi_zero_and_missing(self):
         self.assertEqual(p.dated_oi(contract(), START), "2026-12-21")
         for d in (None, "broken", "2026-12-24"):
@@ -69,17 +111,18 @@ class DataTest(unittest.TestCase):
     def test_exclude_stale_crossed_and_zero(self):
         for s in [snap("2026-12-21T20:59:00Z"), snap("2026-12-22T14:32:00Z"),
                   snap(bid=0), snap(bid=0.95), snap("2026-12-22T16:00:00")]:
-            rates = p.quality({SYM: contract()}, {SYM: s}, CLOSE)["coverage_pct"]
+            rates = p.quality({SYM: parsed()}, {SYM: s}, CLOSE)["coverage_pct"]
             self.assertEqual((rates["near_close"], rates["iv"], rates["gamma"]), (0, 0, 0))
 
     def test_missing_contract_in_denominator(self):
-        r = p.quality({SYM: contract(), "X": {}}, {SYM: snap()}, CLOSE)
+        other = p.standard_contract(dict(contract(PUT), open_interest=None), "MU", CLOSE.date())
+        r = p.quality({SYM: parsed(), PUT: other}, {SYM: snap()}, CLOSE)
         self.assertEqual(set(r["coverage_pct"].values()), {50})
         self.assertEqual(r["oi_asof_counts"], {"2026-12-21": 1})
 
     def test_empty_fields(self):
         q = dict(snap(), greeks=None, impliedVolatility=None)
-        r = p.quality({SYM: contract()}, {SYM: q}, CLOSE)["coverage_pct"]
+        r = p.quality({SYM: parsed()}, {SYM: q}, CLOSE)["coverage_pct"]
         self.assertEqual((r["gamma"], r["iv"], r["near_close"]), (0, 0, 100))
 
     def test_probe_pagination_and_private_output(self):
@@ -103,7 +146,7 @@ class DataTest(unittest.TestCase):
     def test_volume_chunk_and_date(self):
         api = fake({"bars": {"1": [{"v": 90, "t": "2026-12-21T05:00:00Z"}]}},
                    {"bars": None})
-        self.assertEqual(p.volume_probe(api, list(map(str, range(101))), CLOSE), 0)
+        self.assertEqual(p.volume_probe(api, list(map(str, range(101))), CLOSE), {})
         self.assertEqual(api.get.call_count, 2)
 
     def test_bars_forbidden(self):
@@ -115,7 +158,7 @@ class DataTest(unittest.TestCase):
         self.assertNotIn("daily_volume_bar", r["coverage_pct"])
 
     def test_tiny_coverage_is_partial(self):
-        api = fake({"option_contracts": [contract(), contract("OTHER")]},
+        api = fake({"option_contracts": [contract(), contract(PUT)]},
                    {"snapshots": {SYM: snap()}},
                    {"bars": {SYM: [{"v": 7, "t": "2026-12-22T05:00:00Z"}]}})
         self.assertEqual(p.probe(api, "MU", CLOSE)["status"], "partial")
