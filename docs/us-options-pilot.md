@@ -1,39 +1,57 @@
-# 美股期权免费数据试采
+# 美股期权自动采集 V1.0
 
-面向个人研究。只测试覆盖率、数据日期、延迟和稳定性。该任务使用 Python 3.12 标准库和 Alpaca Paper 账号，发出只读 GET 请求。仓库按公开处理，代码和统计可见，密钥、每笔报价、行权价、合约持仓量、响应原文都不上传。没有订阅升级、券商交易、邮件、仓库写入或对现有日报的依赖。
+独立的 [GitHub Actions 工作流](../.github/workflows/options_pilot.yml) 使用 Python 3.12 标准库和 Alpaca Paper 密钥。每次在 Ubuntu 临时运行环境中读取期权合约、快照和成交量，只将各标的的质量统计写入任务摘要和 JSON 日志。不保存原始行情、导出明细、上传工件、写入仓库或发邮件。没有订单、账户修改、付费订阅或切换至 OPRA 的代码。
 
-## 部署
+首批标的为 SPY、QQQ、NVDA、MU、AVGO、AMD、NBIS、CRWV、IREN、AAOI。使用 [Basic 免费数据](https://docs.alpaca.markets/us/docs/about-market-data-api) 的 [indicative 参考行情](https://docs.alpaca.markets/us/docs/historical-option-data)。报价经处理，成交信息延迟 15 分钟，不保证可按该报价成交。缺少 IV 或 Gamma 有多种原因，见 [Alpaca FAQ](https://docs.alpaca.markets/us/docs/market-data-faq)。
 
-1. 在新分支应用补丁并审阅四个新增文件。运行 `python -m unittest discover -s tests_us_options -v`。PR 仅运行离线测试，不需要密钥。审阅完成后由仓库所有者决定何时合并。新增工作流进入默认分支后才可手动调度和定时运行。
-2. 在 [Alpaca](https://app.alpaca.markets/) 的 Paper 模式生成专用密钥。在 [GitHub Actions Secrets](https://github.com/yu846276291-ux/big-rabbit/settings/secrets/actions) 新建两个 Repository secrets，名称分别是 `APCA_API_KEY_ID` 和 `APCA_API_SECRET_KEY`。只在 GitHub 后台输入值，不发到聊天、日志、PR、代码或截图。
-3. 合并后可先保持变量为空，在美东交易日收盘至少 35 分钟后、北京时间次日 07:30 前，打开 [试采工作流](https://github.com/yu846276291-ux/big-rabbit/actions/workflows/us_options_pilot.yml)，在 main 点 Run workflow。没有设置起始日时，手动运行检查美东当天。若当天已过截止时间，仍可检查字段，但时效标为未通过。开盘前或休市运行会得到 skipped。
-4. 要启用连续试采，在 [Actions Variables](https://github.com/yu846276291-ux/big-rabbit/settings/variables/actions) 新建 Repository variable `OPTIONS_PILOT_START`，值为首个计划采集的**美东日期**，例如 `2026-12-22` 对应北京时间 12 月 23 日早晨。配置应早于首个计划触发时间。周一至周五 22:30 UTC 触发，对应北京时间周二至周六 06:30，平台调度可能延迟。休市按日历跳过，半日市按实际收盘时间取样。交易日以日历为准，覆盖起始日及之后前五个交易日。漏跑、迟到、请求失败均计入该观察窗口。已错过的快照无法用当前快照重建。
-5. 每天查看 Actions 的 Summary，按 us_date 去重。第 5 个交易日后停止请求期权链，仍可能触发工作流并查询日历。删掉变量即可停止定时试采。彻底关闭可在 Actions 禁用该独立工作流。要重新测试，请设置新的起始日期。
+## 配置与运行
 
-## 统计范围
+在 [Repository Secrets](https://github.com/yu846276291-ux/big-rabbit/settings/secrets/actions) 设置 Paper 专用的 `APCA_API_KEY_ID` 和 `APCA_API_SECRET_KEY`。只向采集步骤传入这两个值。缺少任一项即失败并报告 `missing_paper_keys`。不要将密钥写入代码、变量、PR 或日志。
 
-SPY、QQQ、NVDA、MU、AVGO、AMD、NBIS、CRWV、IREN、AAOI。仅查询到期还有 1 至 35 个自然日且标称合约大小为 100 的活跃合约。计入看涨和看跌，按合约代码去重，不含当日到期。报价来自免费 indicative 参考源，不提供可成交价验证。
+工作流进入默认分支后，打开 [美股期权采集与质量检查](https://github.com/yu846276291-ux/big-rabbit/actions/workflows/options_pilot.yml) 查看每次运行的 Summary。PR 只执行离线测试和模拟。定时与手动采集仅限 `main`，参见 [GitHub 调度说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)。
 
-每项覆盖率的分母均为合约接口返回的上述去重合约数。字段是百分数。单次探测耗时见 elapsed_s，详情见 results。统计只用于判断采集质量。
+| 运行方式 | 操作 | 范围 |
+|---|---|---|
+| 每日自动 | 不设置 `OPTIONS_PILOT_START` | 每天 22:30 UTC，即北京时间次日 06:30。按美东当日交易日历判断，休市跳过 |
+| 连续五日 | 在 [Actions Variables](https://github.com/yu846276291-ux/big-rabbit/settings/variables/actions) 新建 `OPTIONS_PILOT_START`，格式为美东日期 `YYYY-MM-DD` | 从指定日期起第 1–5 个美股交易日各采集一次。第 6 日起停止请求期权数据，移除变量即恢复每日采集 |
+| 单次手动 | 在 main 选择 Run workflow，保持 `verify_latest` 关闭 | 检查美东当天。忽略五日起始变量，不改变调度。休市、未收盘或收盘未满 35 分钟时跳过 |
+| 最近收盘日核验 | 手动勾选 `verify_latest` | 使用最新快照对照最近已收盘交易日。可在次日开盘前补测，开盘至收盘后 35 分钟内跳过。核验不计入准时试采 |
 
-| 字段 | 定义 |
+例如将起始日设为 `2026-12-22`，首次计划触发在北京时间 12 月 23 日 06:30。假日不计入五日窗口。GitHub 调度可能延迟或漏跑。用美东交易日期 `us_date` 去重，漏跑或失败要单独标记，窗口不会自动顺延。起始日超过 30 个自然日后直接跳过。要暂停所有定时运行，在 Actions 中禁用这个工作流。
+
+最新快照无法还原已错过的收盘行情。补测的合约名单是查询时的活跃名单，可能与收盘时不同。报告使用报价时间检查是否属于目标日，单独标出北京时间的采集时间与截止时间结果。补测成功仅表示采集和字段质量通过初检。
+
+## 官方接口与口径
+
+所有请求为 HTTPS GET，拒绝重定向。仅允许以下四类接口。每次请求至少间隔 0.4 秒，遇到 429、5xx、网络或 JSON 解析失败最多重试两次。429 优先读取秒数形式的 `Retry-After` 或 `X-RateLimit-Reset`。按 `next_page_token` 翻页，拒绝循环令牌。401 停止后续请求，其他接口错误按标的隔离。快照或日线接口失败时保留可用的其他统计，对应不可测项显示为破折号。
+
+| 来源 | 校验与处理 |
 |---|---|
-| snapshot / same_day_quote | 有快照 / 有美东当日报价时间 |
-| two_sided / near_close | 当日正数双边、卖价不低于买价 / 其中时间在股票收盘前后各 15 分钟内 |
-| spread_le_20pct | 上述收盘附近双边价差占中间价的比例至多 20% |
-| iv / gamma | 上述收盘附近样本中，快照同时有正数 IV 或非负 Gamma，各自单独计数。未独立验证模型计算时刻 |
-| dated_oi / oi_asof_counts | 有非负持仓量及有效日期的比例 / 按实际日期分组的合约计数，保留前日日期，未填报当日持仓时不推算 |
-| daily_volume_bar | 有对应美东日期成交量日线的合约比例。无日线可能代表无成交，按缺失保留。接口错误时记录 volume_error |
-| calls / retries / limited | HTTP 请求次数、重试次数、收到 429 的次数 |
-| before_deadline | 采集完成时间早于交易日对应的北京时间次日 07:30 |
+| [交易日历](https://docs.alpaca.markets/us/reference/legacycalendar) | 按美东时区校验交易日期和实际收盘时刻，适配夏令时和提前收盘。收盘 35 分钟后才允许采集，留出延迟时间 |
+| [合约与 OI](https://docs.alpaca.markets/us/reference/get-options-contracts) | 显式指定美东交易日后第 1–35 个自然日，含两端。请求活跃合约及交割明细。核对 Call / Put、行权价、到期日、代码、乘数、合约大小及单一标的 100 股交割，排除调整合约、异常和重复记录 |
+| [期权链](https://docs.alpaca.markets/us/reference/optionchain) | 强制 `feed=indicative`，每页最多 1,000 份快照。检查 Bid、Ask、报价时间、`impliedVolatility` 和 `greeks.gamma` |
+| [日线成交量](https://docs.alpaca.markets/us/reference/optionbars) | 每批最多 100 个合约，按 `1Day` 请求美东零点到收盘后 15 分钟的日线。用返回时间戳的美东日期核对成交量，不向该接口传快照的 feed 参数 |
 
-## 判读与后续
+每个标的的百分比分母均为符合条件的去重标准合约数，含缺少快照的合约。完整统计位于 JSON 的 `results`。以下字段用于阅读任务摘要。
 
-- 仅当 status 为 ok、10 个标的接口检查均成功且按时，才计为当日初检通过。skipped 只说明跳过。任何缺失日都应报告。任务失败不影响现有美股复盘、技术雷达或 A 股报告。
-- 单标的初检要求快照覆盖至少 90%，且存在收盘附近有效报价、IV、Gamma、带日期 OI 和当日成交量日线。这些为试采门槛。深度虚值和不活跃合约可能拉低覆盖率，分别查看各标的每日覆盖率并分析原因。
-- 401 优先检查 Paper 密钥是否配对，403 区分合约、快照与日线访问权限，429 检查限流。每请求最多重试两次。未开启任何付费回退。接口不开放时记录真实限制。
-- 第五日汇总实际采集日数、按时天数、各标的覆盖率中位数与最差值、OI 日期分布和请求错误。5 天都按时才考虑扩展。精度需要有权限的同合约、同时刻独立对照报价，缺乏对照时标记为未验证。该补丁不发布交易信号，不存储完整期权链，也不接入生产日报。
+| 指标 | 含义 |
+|---|---|
+| `contracts`、`by_type`、`excluded_rows` | 选中合约总数、看涨与看跌数量、筛除的记录数 |
+| `coverage_pct.snapshot`、`same_day_quote` | 有非空快照、报价时间属于目标日的比例 |
+| `two_sided`、`near_close`、`spread_le_20pct` | 当日正数且未倒挂的双边报价、其中在收盘前后各 15 分钟内的报价、进一步满足价差不超过中间价 20% 的报价 |
+| `missing_pct.iv`、`missing_pct.gamma` | 全部标准合约中没有有效 IV、Gamma 的比例。IV 要求正数，Gamma 允许零。缺失率独立于报价新鲜度，未验证模型计算时刻 |
+| `coverage_pct.iv`、`coverage_pct.gamma` | 兼具收盘附近有效双边报价和相应字段的合约比例 |
+| `dated_oi`、`oi_asof_counts` | 存在非负整数 OI 和有效日期的比例、各 `open_interest_date` 的合约数量。保留前日日期，拒绝晚于目标日的日期 |
+| `daily_volume_bar`、`volume_asof_counts` | 具有目标日有效成交量日线的比例和日期分布。零成交量按有效值统计，缺失日线不补零 |
+| `limited`、`retries`、`calls`、`seconds` | 每个标的的 HTTP 429 次数、重试次数、实际请求总数和耗时。全局请求统计还包括日历，整体耗时为 `elapsed_s` |
 
-## 接口资料
+初检要求每个标的快照覆盖率至少 90%，收盘附近报价、合格 IV、合格 Gamma、有日期的 OI 和目标日成交量各至少一份。常规采集还要求在交易日对应的北京时间次日 07:30 前完成。仅 `ok` 和主动跳过的 `skipped` 返回零退出码。五天复核时逐日检查是否准时、覆盖率与缺失率的中位数和最差值、OI 日期及异常次数。参考行情精度仍需独立数据源对照。
 
-[免费数据权限](https://docs.alpaca.markets/us/docs/about-market-data-api) · [交易日历](https://docs.alpaca.markets/us/reference/legacycalendar) · [合约和 OI](https://docs.alpaca.markets/us/reference/get-options-contracts) · [期权快照](https://docs.alpaca.markets/us/reference/optionchain) · [历史日线](https://docs.alpaca.markets/us/reference/optionbars) · [IV 和 Greeks 缺失](https://docs.alpaca.markets/us/docs/market-data-faq)
+## 离线验收
+
+在 Python 3.12 且具备 IANA 时区库的环境中运行以下命令。模拟使用合成的五个交易日，含半日市、周末和假日，并注入一次限流。模拟耗时不包含网络或退避，不代表真实行情质量。
+
+```sh
+python -m unittest discover -s tests_us_options -v
+python -m tests_us_options.simulate
+```

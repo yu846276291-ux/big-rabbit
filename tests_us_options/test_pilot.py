@@ -4,6 +4,9 @@ import os
 import unittest
 from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
@@ -91,6 +94,71 @@ class SessionTest(unittest.TestCase):
 
 
 class DataTest(unittest.TestCase):
+    def test_contract_fields_and_dte_boundaries(self):
+        for dte in [-1, 0, 1, 35, 36]:
+            expiry = CLOSE.date() + timedelta(days=dte)
+            code = f"MU{expiry:%y%m%d}P00100250"
+            row = dict(contract(PUT), symbol=code, strike_price="100.25", expiration_date=str(expiry))
+            c = p.standard_contract(row, "MU", CLOSE.date())
+            if dte in (1, 35):
+                self.assertEqual((c.kind, c.strike, c.expiration, c.open_interest),
+                                 ("put", Decimal("100.25"), expiry, 0))
+            else:
+                self.assertIsNone(c)
+
+    def test_reject_adjusted_mismatched_or_malformed_contracts(self):
+        leg = contract()["deliverables"][0]
+        for field, invalid in {
+            "status": ["inactive"], "size": ["10", None], "multiplier": ["50"],
+            "underlying_symbol": ["AMD"], "root_symbol": ["MU1"], "symbol": [PUT, "MU1"],
+            "strike_price": ["100.0001", "NaN", "0", "bad", "101"],
+            "type": ["put", None, "other"], "expiration_date": ["20261231", "2026-12-30"],
+            "deliverables": [[], None, [leg, leg], [dict(leg, type="cash")],
+                             [dict(leg, amount="99")], [dict(leg, delayed_settlement=True)],
+                             [dict(leg, symbol="AMD")]],
+        }.items():
+            for value in invalid:
+                with self.subTest(field=field, value=value):
+                    row = dict(contract(), **{field: value})
+                    self.assertIsNone(p.standard_contract(row, "MU", CLOSE.date()))
+
+    def test_missing_greeks_independent_of_quote_quality(self):
+        stale = snap("2026-12-21T20:59:00Z")
+        stale["greeks"]["gamma"] = 0
+        r = p.quality({SYM: parsed(), PUT: parsed(PUT)}, {SYM: stale}, CLOSE)
+        self.assertEqual(r["missing_pct"], {"gamma": 50, "iv": 50})
+        self.assertEqual(r["coverage_pct"]["near_close"], 0)
+        for value in [float("nan"), float("inf"), -1, 10 ** 400, True, None, "0.5"]:
+            q = dict(snap(), impliedVolatility=value, greeks={"gamma": value})
+            r = p.quality({SYM: parsed()}, {SYM: q}, CLOSE)
+            self.assertEqual(r["missing_pct"], {"gamma": 100, "iv": 100})
+
+    def test_snapshot_failure_preserves_volume_and_oi(self):
+        api = fake({"option_contracts": [contract()]}, p.Problem("http_403"),
+                   {"bars": {SYM: [{"v": 7, "t": "2026-12-22T05:00:00Z"}]}})
+        result = p.probe(api, "MU", CLOSE)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["snapshot_error"], "http_403")
+        self.assertNotIn("missing_pct", result)
+        self.assertEqual(result["volume_asof_counts"], {"2026-12-22": 1})
+        self.assertEqual(result["oi_asof_counts"], {"2026-12-21": 1})
+
+    def test_volume_pages_batch_bound_and_actual_date(self):
+        t = "2026-12-22T05:00:00Z"
+        api = fake({"bars": {SYM: [{"v": 0, "t": t}]}, "next_page_token": "next"},
+                   {"bars": {PUT: [{"v": 10, "t": "2026-12-23T00:00:00Z"}]}},
+                   {"bars": {}})
+        symbols = [SYM, PUT] + ["Z" + str(i) for i in range(99)]
+        self.assertEqual(p.volume_probe(api, symbols, CLOSE),
+                         {SYM: (0, "2026-12-22"), PUT: (10, "2026-12-22")})
+        query = [c.kwargs for c in api.get.call_args_list]
+        self.assertEqual([len(q["symbols"].split(",")) for q in query], [100, 100, 1])
+        self.assertEqual(query[1]["page_token"], "next")
+        self.assertNotIn("page_token", query[2])
+        self.assertNotIn("feed", query[0])
+        self.assertEqual(query[0]["start"], "2026-12-22T00:00:00-05:00")
+        self.assertEqual(query[0]["end"], "2026-12-22T16:15:00-05:00")
+
     def test_simulated_five_sessions(self):
         for i in range(5):
             r = simulate(i)
@@ -143,6 +211,19 @@ class DataTest(unittest.TestCase):
         with self.assertRaisesRegex(p.Problem, "bad_page_token"):
             list(p.pages(fake(record, record), "unused", "bars"))
 
+    def test_invalid_response_shapes_and_tokens(self):
+        for record in [None, {}, {"bars": []}, {"bars": {}, "next_page_token": False}]:
+            with self.assertRaises(p.Problem):
+                list(p.pages(fake(record), "unused", "bars"))
+
+    def test_unauthorized_stops_without_losing_coverage_of_statuses(self):
+        api = fake(CAL, {"option_contracts": [contract()]}, p.Problem("http_401"))
+        with patch.object(p, "SYMBOLS", ["MU", "AMD"]):
+            r = p.collect(api, START, NOW, lambda: NOW)
+        self.assertEqual(api.get.call_count, 3)
+        self.assertEqual(r["results"]["MU"]["status"], "http_401")
+        self.assertEqual(r["results"]["AMD"]["status"], "skipped_auth")
+
     def test_volume_chunk_and_date(self):
         api = fake({"bars": {"1": [{"v": 90, "t": "2026-12-21T05:00:00Z"}]}},
                    {"bars": None})
@@ -186,6 +267,42 @@ class DataTest(unittest.TestCase):
 
 
 class SecurityTest(unittest.TestCase):
+    def test_only_approved_read_only_endpoints(self):
+        api = p.Client("id", "secret")
+        api.open = Mock()
+        for url, params in [(p.PAPER + "orders", {}), ("https://other.invalid/", {}),
+                            (p.DATA + "snapshots/MU", {"feed": "opra"}),
+                            (p.DATA + "snapshots/MU", {})]:
+            with self.assertRaisesRegex(p.Problem, "unsupported_endpoint_or_feed"):
+                api.get(url, **params)
+        api.open.assert_not_called()
+
+    @patch("time.sleep")
+    def test_reset_header_and_bounded_retry(self, sleep):
+        api = p.Client("id", "secret")
+        api.open = Mock(side_effect=[HTTPError("x", 429, "", h, None) for h in
+                                     ({"X-RateLimit-Reset": "102"}, {"Retry-After": "120"}, {})])
+        with patch("time.time", return_value=100), self.assertRaisesRegex(p.Problem, "http_429"):
+            api.get(p.PAPER + "calendar")
+        self.assertEqual((api.calls, api.limited, api.retries), (3, 3, 2))
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [0.4, 3, 0.4, 60, 0.4])
+
+    def test_public_summary_and_logs_only_include_aggregates(self):
+        buf = io.StringIO()
+        with TemporaryDirectory() as d:
+            summary = Path(d) / "summary"
+            env = {"APCA_API_KEY_ID": "FAKE_ID", "APCA_API_SECRET_KEY": "FAKE_SECRET",
+                   "GITHUB_STEP_SUMMARY": str(summary)}
+            report = simulate(0)
+            with patch.dict(os.environ, env, clear=True), redirect_stdout(buf), \
+                    patch.object(p, "collect", return_value=report):
+                self.assertEqual(p.main(), 0)
+            output = buf.getvalue() + summary.read_text(encoding="utf-8")
+            for private in ("FAKE_ID", "FAKE_SECRET", SYM, PUT, "latestQuote",
+                            "strike_price", "impliedVolatility", "open_interest", "https://"):
+                self.assertNotIn(private, output)
+            self.assertIn("IV 缺失", output)
+
     def test_no_keys(self):
         buf = io.StringIO()
         with patch.dict(os.environ, {}, clear=True), redirect_stdout(buf):
