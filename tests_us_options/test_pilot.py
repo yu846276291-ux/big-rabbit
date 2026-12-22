@@ -92,6 +92,17 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(NOW.astimezone(p.CN).hour, 6)
         self.assertEqual(NOW.replace(month=7, hour=18).astimezone(p.CN).hour, 6)
 
+    def test_daily_schedule_uses_correct_et_date_in_summer_and_winter(self):
+        for month, expected_hour in [(7, 18), (12, 17)]:
+            start = datetime(2026, month, 23, 6, 30, tzinfo=p.CN)
+            day = date(2026, month, 22)
+            api = fake([{"date": str(day), "close": "16:00"}])
+            with patch.object(p, "probe", return_value={"status": "ok"}):
+                r = p.collect(api, None, start, Mock(return_value=start))
+            self.assertEqual(start.astimezone(p.ET).hour, expected_hour)
+            self.assertEqual((r["us_date"], r["status"], r["before_deadline"]),
+                             (str(day), "ok", True))
+
 
 class DataTest(unittest.TestCase):
     def test_contract_fields_and_dte_boundaries(self):
@@ -349,10 +360,19 @@ class SecurityTest(unittest.TestCase):
 
     def test_no_exception_body(self):
         buf = io.StringIO()
-        with patch.dict(os.environ, {"APCA_API_KEY_ID": "id", "APCA_API_SECRET_KEY": "TESTSECRET"}), \
+        env = {"APCA_API_KEY_ID": "id", "APCA_API_SECRET_KEY": "TESTSECRET"}
+        with patch.dict(os.environ, env, clear=True), \
              patch.object(p.Client, "get", side_effect=ValueError("TESTSECRET")), redirect_stdout(buf):
             self.assertEqual(p.main(), 1)
         self.assertNotIn("TESTSECRET", buf.getvalue())
+
+    def test_invalid_start_no_request(self):
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"PILOT_START": "20261222"}, clear=True), \
+                patch.object(p.Client, "get") as get, redirect_stdout(buf):
+            self.assertEqual(p.main(), 1)
+        get.assert_not_called()
+        self.assertEqual(json.loads(buf.getvalue())["status"], "failed")
 
     @patch("time.sleep")
     def test_retry_status(self, _):

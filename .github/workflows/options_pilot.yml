@@ -1,7 +1,5 @@
 name: 美股期权采集与质量检查
 on:
-  push:
-    branches: [feature/us-options-pilot]
   workflow_dispatch:
     inputs:
       verify_latest:
@@ -26,7 +24,7 @@ concurrency:
 
 jobs:
   offline:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -42,10 +40,9 @@ jobs:
         run: python -m tests_us_options.simulate >> "$GITHUB_STEP_SUMMARY"
 
   collect:
-    needs: offline
     if: >-
-      github.repository == 'yu846276291-ux/big-rabbit' &&
-      github.event_name == 'push' && github.ref == 'refs/heads/feature/us-options-pilot'
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,5 +58,5 @@ jobs:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
           PILOT_START: ${{ github.event_name == 'schedule' && vars.OPTIONS_PILOT_START || '' }}
-          VERIFY_LATEST: 'true'
+          VERIFY_LATEST: ${{ inputs.verify_latest || false }}
         run: python -I src_us_options/pilot.py
