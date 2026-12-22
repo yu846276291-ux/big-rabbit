@@ -240,9 +240,45 @@ class DataTest(unittest.TestCase):
 
     def test_tiny_coverage_is_partial(self):
         api = fake({"option_contracts": [contract(), contract(PUT)]},
-                   {"snapshots": {SYM: snap()}},
+                   {"snapshots": {SYM: snap()}}, {"snapshots": {}},
                    {"bars": {SYM: [{"v": 7, "t": "2026-12-22T05:00:00Z"}]}})
-        self.assertEqual(p.probe(api, "MU", CLOSE)["status"], "partial")
+        result = p.probe(api, "MU", CLOSE)
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["snapshot_recheck"], {"requested": 1, "recovered": 0,
+                                                      "also_missing_bar_and_oi": 0})
+
+    def test_direct_recheck_only_for_missing_contracts(self):
+        api = fake({"option_contracts": [contract(), contract(PUT)]},
+                   {"snapshots": {SYM: snap(), PUT: {}}},
+                   {"snapshots": {PUT: snap(), SYM: {}, "other": snap()}},
+                   {"bars": {SYM: [{"v": 7, "t": "2026-12-22T05:00:00Z"}]}})
+        result = p.probe(api, "MU", CLOSE)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["snapshot_recheck"], {"requested": 1, "recovered": 1})
+        self.assertEqual(result["coverage_pct"]["snapshot"], 100)
+        call = api.get.call_args_list[2]
+        self.assertEqual(call.args, (p.DATA + "snapshots",))
+        self.assertEqual(call.kwargs, {"symbols": PUT, "feed": "indicative", "limit": 100})
+
+    def test_direct_recheck_is_batched_and_paginated(self):
+        symbols = [str(i) for i in range(101)]
+        api = fake({"snapshots": {}, "next_page_token": "a"}, {"snapshots": {"0": snap()}},
+                   {"snapshots": {}})
+        snapshots = {}
+        self.assertEqual(p.recheck_snapshots(api, symbols, snapshots), set(symbols))
+        self.assertEqual(set(snapshots), {"0"})
+        queries = [call.kwargs for call in api.get.call_args_list]
+        self.assertEqual([len(q["symbols"].split(",")) for q in queries], [100, 100, 1])
+        self.assertEqual(queries[1]["page_token"], "a")
+        self.assertNotIn("page_token", queries[2])
+
+    def test_recheck_error_keeps_original_chain(self):
+        api = fake({"option_contracts": [contract(), contract(PUT)]},
+                   {"snapshots": {SYM: snap()}}, p.Problem("http_403"), {"bars": {}})
+        result = p.probe(api, "MU", CLOSE)
+        self.assertEqual(result["recheck_error"], "http_403")
+        self.assertEqual(result["coverage_pct"]["snapshot"], 50)
+        self.assertEqual(result["status"], "partial")
 
     def test_missing_volume_is_not_zero(self):
         api = fake({"option_contracts": [contract()]}, {"snapshots": {SYM: snap()}},
@@ -250,7 +286,8 @@ class DataTest(unittest.TestCase):
         self.assertEqual(p.probe(api, "MU", CLOSE)["status"], "partial")
 
     def test_empty_snapshots(self):
-        api = fake({"option_contracts": [contract()]}, {"snapshots": {}}, {"bars": {}})
+        api = fake({"option_contracts": [contract()]}, {"snapshots": {}},
+                   {"snapshots": {}}, {"bars": {}})
         self.assertEqual(p.probe(api, "MU", CLOSE)["status"], "no_valid_quotes")
 
     def test_partial_and_continue(self):
@@ -271,6 +308,7 @@ class SecurityTest(unittest.TestCase):
         api = p.Client("id", "secret")
         api.open = Mock()
         for url, params in [(p.PAPER + "orders", {}), ("https://other.invalid/", {}),
+                            (p.DATA + "snapshots", {"feed": "opra"}),
                             (p.DATA + "snapshots/MU", {"feed": "opra"}),
                             (p.DATA + "snapshots/MU", {})]:
             with self.assertRaisesRegex(p.Problem, "unsupported_endpoint_or_feed"):

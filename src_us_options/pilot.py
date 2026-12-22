@@ -19,8 +19,8 @@ CN = ZoneInfo("Asia/Shanghai")
 PAPER = "https://paper-api.alpaca.markets/v2/"
 DATA = "https://data.alpaca.markets/v1beta1/options/"
 SYMBOLS = ("SPY", "QQQ", "NVDA", "MU", "AVGO", "AMD", "NBIS", "CRWV", "IREN", "AAOI")
-CHAIN_URLS = {DATA + "snapshots/" + symbol for symbol in SYMBOLS}
-ENDPOINTS = CHAIN_URLS | {PAPER + "calendar", PAPER + "options/contracts", DATA + "bars"}
+SNAPSHOT_URLS = {DATA + "snapshots/" + symbol for symbol in SYMBOLS} | {DATA + "snapshots"}
+ENDPOINTS = SNAPSHOT_URLS | {PAPER + "calendar", PAPER + "options/contracts", DATA + "bars"}
 
 
 class Problem(Exception):
@@ -41,7 +41,7 @@ class Client:
         self.calls = self.limited = self.retries = 0
 
     def get(self, url, **params):
-        if url not in ENDPOINTS or (url in CHAIN_URLS and params.get("feed") != "indicative"):
+        if url not in ENDPOINTS or (url in SNAPSHOT_URLS and params.get("feed") != "indicative"):
             raise Problem("unsupported_endpoint_or_feed")
         req = Request(url + "?" + urlencode(params), headers=self.headers, method="GET")
         for attempt in range(3):
@@ -213,6 +213,22 @@ def standard_contract(row, underlying, day):
         return None
 
 
+def has_snapshot(value):
+    return isinstance(value, dict) and bool(value)
+
+
+def recheck_snapshots(api, contracts, snapshots):
+    """Ask the contract-specific endpoint once for gaps in the chain."""
+    gaps = {s for s in contracts if not has_snapshot(snapshots.get(s))}
+    for batch in batched(sorted(gaps), 100):
+        for page in pages(api, DATA + "snapshots", "snapshots", feed="indicative",
+                          symbols=",".join(batch), limit=100):
+            for s in batch:
+                if has_snapshot(page.get(s)):
+                    snapshots[s] = page[s]
+    return gaps
+
+
 def quality(contracts, snaps, close):
     """Keep raw field availability separate from quote freshness and spreads."""
     counts = Counter()
@@ -225,7 +241,7 @@ def quality(contracts, snaps, close):
         return result
     for symbol in contracts:
         snap = snaps.get(symbol)
-        if not isinstance(snap, dict) or not snap:
+        if not has_snapshot(snap):
             continue
         counts["snapshot"] += 1
         iv = snap.get("impliedVolatility")
@@ -301,21 +317,36 @@ def probe(api, symbol, close):
                 raise Problem("inconsistent_contract")
     if not contracts:
         raise Problem("no_standard_contracts")
+    missing = set()
     try:
         snapshots = {}
         for batch in pages(api, DATA + "snapshots/" + symbol, "snapshots",
                            feed="indicative", **bounds):
             snapshots.update(batch)
-        result = quality(contracts, snapshots, close)
-        result["status"] = "ok" if result["coverage_pct"]["near_close"] else "no_valid_quotes"
     except Problem as e:
         if str(e) == "http_401":
             raise
         result = quality(contracts, None, close)
         result.update(status="partial", snapshot_error=str(e))
+    else:
+        try:
+            gaps = recheck_snapshots(api, contracts, snapshots)
+        except Problem as e:
+            if str(e) == "http_401":
+                raise
+            result = quality(contracts, snapshots, close)
+            result.update(status="partial", recheck_error=str(e))
+        else:
+            missing = {s for s in gaps if not has_snapshot(snapshots.get(s))}
+            result = quality(contracts, snapshots, close)
+            result["snapshot_recheck"] = {"requested": len(gaps), "recovered": len(gaps - missing)}
+            result["status"] = "ok" if result["coverage_pct"]["near_close"] else "no_valid_quotes"
     result["excluded_rows"] = excluded
     try:
         volumes = volume_probe(api, contracts, close)
+        if missing:
+            result["snapshot_recheck"]["also_missing_bar_and_oi"] = sum(
+                s not in volumes and contracts[s].oi_date is None for s in missing)
         result["volume_asof_counts"] = dict(Counter(d for _, d in volumes.values()))
         result["coverage_pct"]["daily_volume_bar"] = round(100 * len(volumes) / len(contracts), 2)
     except Problem as e:
@@ -405,7 +436,7 @@ def summary(report, *, simulated=False):
         dates = "、".join(f"{d} ({n})" for d, n in sorted(item.get("oi_asof_counts", {}).items()))
         volume = "、".join(item.get("volume_asof_counts", {}))
         status = [item["status"]]
-        for field in ("snapshot_error", "volume_error"):
+        for field in ("snapshot_error", "recheck_error", "volume_error"):
             if field in item:
                 status.append(f"{field} {item[field]}")
         cells = [name, " · ".join(status), sides, rates.get("snapshot"), rates.get("near_close"),

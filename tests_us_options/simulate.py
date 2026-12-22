@@ -46,6 +46,8 @@ class Fixture:
             self.rows = [make_contract(name, kind, strike, self.asof)
                          for strike in range(98, 103) for kind in ("call", "put")]
             data = {"option_contracts": self.rows}
+        elif url.path.endswith("/snapshots"):
+            data = {"snapshots": {}}
         elif "/snapshots/" in url.path:
             if self.throttle:
                 self.throttle = False

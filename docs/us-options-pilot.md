@@ -23,13 +23,14 @@
 
 ## 官方接口与口径
 
-所有请求为 HTTPS GET，拒绝重定向。仅允许以下四类接口。每次请求至少间隔 0.4 秒，遇到 429、5xx、网络或 JSON 解析失败最多重试两次。429 优先读取秒数形式的 `Retry-After` 或 `X-RateLimit-Reset`。按 `next_page_token` 翻页，拒绝循环令牌。401 停止后续请求，其他接口错误按标的隔离。快照或日线接口失败时保留可用的其他统计，对应不可测项显示为破折号。
+所有请求为 HTTPS GET，拒绝重定向。仅允许以下接口。每次请求至少间隔 0.4 秒，遇到 429、5xx、网络或 JSON 解析失败最多重试两次。429 优先读取秒数形式的 `Retry-After` 或 `X-RateLimit-Reset`。按 `next_page_token` 翻页，拒绝循环令牌。401 停止后续请求，其他接口错误按标的隔离。快照或日线接口失败时保留可用的其他统计，对应不可测项显示为破折号。
 
 | 来源 | 校验与处理 |
 |---|---|
 | [交易日历](https://docs.alpaca.markets/us/reference/legacycalendar) | 按美东时区校验交易日期和实际收盘时刻，适配夏令时和提前收盘。收盘 35 分钟后才允许采集，留出延迟时间 |
 | [合约与 OI](https://docs.alpaca.markets/us/reference/get-options-contracts) | 显式指定美东交易日后第 1–35 个自然日，含两端。请求活跃合约及交割明细。核对 Call / Put、行权价、到期日、代码、乘数、合约大小及单一标的 100 股交割，排除调整合约、异常和重复记录 |
 | [期权链](https://docs.alpaca.markets/us/reference/optionchain) | 强制 `feed=indicative`，每页最多 1,000 份快照。检查 Bid、Ask、报价时间、`impliedVolatility` 和 `greeks.gamma` |
+| [按合约复查快照](https://docs.alpaca.markets/us/reference/optionsnapshots) | 对期权链中缺快照的合约，每批最多 100 份，仍强制使用 `indicative`。只补缺，不改动已获取的快照或分母 |
 | [日线成交量](https://docs.alpaca.markets/us/reference/optionbars) | 每批最多 100 个合约，按 `1Day` 请求美东零点到收盘后 15 分钟的日线。用返回时间戳的美东日期核对成交量，不向该接口传快照的 feed 参数 |
 
 每个标的的百分比分母均为符合条件的去重标准合约数，含缺少快照的合约。完整统计位于 JSON 的 `results`。以下字段用于阅读任务摘要。
@@ -38,6 +39,7 @@
 |---|---|
 | `contracts`、`by_type`、`excluded_rows` | 选中合约总数、看涨与看跌数量、筛除的记录数 |
 | `coverage_pct.snapshot`、`same_day_quote` | 有非空快照、报价时间属于目标日的比例 |
+| `snapshot_recheck` | 首次缺失数 `requested`、复查补回数 `recovered`。仍缺快照时，另统计其中也没有当日日线和有效 OI 的数量 `also_missing_bar_and_oi`，不据此推断未交易或上市时间 |
 | `two_sided`、`near_close`、`spread_le_20pct` | 当日正数且未倒挂的双边报价、其中在收盘前后各 15 分钟内的报价、进一步满足价差不超过中间价 20% 的报价 |
 | `missing_pct.iv`、`missing_pct.gamma` | 全部标准合约中没有有效 IV、Gamma 的比例。IV 要求正数，Gamma 允许零。缺失率独立于报价新鲜度，未验证模型计算时刻 |
 | `coverage_pct.iv`、`coverage_pct.gamma` | 兼具收盘附近有效双边报价和相应字段的合约比例 |
