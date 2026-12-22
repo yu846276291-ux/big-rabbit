@@ -1,0 +1,62 @@
+name: 美股期权采集与质量检查
+on:
+  workflow_dispatch:
+    inputs:
+      verify_latest:
+        description: 核验最近收盘日（允许开盘前补测，不计入按时试采）
+        type: boolean
+        default: false
+  schedule:
+    - cron: '30 22 * * *'  # 06:30 Asia/Shanghai, skip US holidays via the calendar
+  pull_request:
+    paths:
+      - '.github/workflows/options_pilot.yml'
+      - 'src_us_options/**'
+      - 'tests_us_options/**'
+      - 'docs/us-options-pilot.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: options-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: 离线单元测试
+        run: python -m unittest discover -s tests_us_options -v
+      - name: 模拟五个交易日（无密钥、无行情请求）
+        run: python -m tests_us_options.simulate >> "$GITHUB_STEP_SUMMARY"
+
+  collect:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: src_us_options
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Alpaca Paper 免费参考行情 · 仅输出质量统计
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          PILOT_START: ${{ github.event_name == 'schedule' && vars.OPTIONS_PILOT_START || '' }}
+          VERIFY_LATEST: ${{ inputs.verify_latest || false }}
+        run: python -I src_us_options/pilot.py
