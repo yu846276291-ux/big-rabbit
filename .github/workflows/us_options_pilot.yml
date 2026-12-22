@@ -1,0 +1,49 @@
+name: 美股期权数据质量试采
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 22 * * 1-5'  # 06:30 Asia/Shanghai, Tue-Sat
+  pull_request:
+    paths:
+      - '.github/workflows/us_options_pilot.yml'
+      - 'src_us_options/**'
+      - 'tests_us_options/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: options-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.ref == 'refs/heads/main' &&
+       (github.event_name == 'workflow_dispatch' || vars.OPTIONS_PILOT_START != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: 离线验证
+        run: python -m unittest discover -s tests_us_options -v
+      - name: 采集并输出质量统计
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          PILOT_START: ${{ vars.OPTIONS_PILOT_START }}
+        run: |
+          set -eo pipefail
+          echo '### 美股期权试采（免费参考报价）' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          python -I src_us_options/pilot.py | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
