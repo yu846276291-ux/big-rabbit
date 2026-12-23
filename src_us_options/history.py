@@ -18,11 +18,15 @@ def frame(item):
     for label, t in iv["actual"].items():
         for key, field in (("iv", "iv"), ("move", "move_pct")):
             f[key + label] = t[field]["value"] if t else None
+        for side in SIDES:
+            f["iv_" + side + "_" + label] = (t[side + "_iv"]["value"] if t
+                                                and t["iv"]["status"] == "ok" else None)
     for k, m in iv["fixed"].items():
         f["fixed" + k] = m["value"]
     for k, m in item["weighted_iv"].items():
         f["weighted_" + k] = m["value"]
-        if (m["coverage_pct"] or 0) < 80:
+        if ((m["coverage_pct"] or 0) < 80 or
+                m["missing_n"] > m["eligible_n"] + m["zero_n"]):
             f["poor"].append("weighted_" + k)
     for group, ratios in item["pcr"].items():
         for field, m in ratios.items():
@@ -40,6 +44,8 @@ def frame(item):
     for side in SIDES:
         s = pos["sides"][side] if pos else None
         f["oi_" + side] = s["sum"] if s else None
+        if not s or (s["coverage_pct"] or 0) < 50:
+            f["poor"].append("oi_" + side)
         for width in ("5", "10"):
             key = "oi_" + side + width
             f[key] = s["within_pct"][width] if s else None
@@ -84,7 +90,8 @@ def oi_history(series, sessions):
 
 
 def location(series, field, window):
-    subset = [r[field] for r in series[-window:] if r.get(field) is not None]
+    subset = [r[field] for r in series[-window:]
+              if r.get(field) is not None and field not in r.get("poor", ())]
     out = {"n": len(subset), "required": window, "percentile": None, "rank": None}
     if len(subset) != window:
         return dict(out, status="short_history")
@@ -154,7 +161,10 @@ def enrich(item, current, earlier, sessions):
         "put_concentration": detect(oi, "oi_put5"),
     }
     ret, change = current.get("return"), checks["iv_change"]
-    if ret is not None and ((ret > 0 and change["direction"] == "up")
-                            or (ret < 0 and change["direction"] == "down")):
-        checks["spot_iv_same_direction"] = dict(change, stock_return=ret)
+    together = (ret is not None and ((ret > 0 and change["direction"] == "up")
+                                     or (ret < 0 and change["direction"] == "down")))
+    checks["spot_iv_same_direction"] = {
+        **change, "stock_return": ret, "direction": change["direction"] if together else None,
+        "status": change["status"] if ret is not None else "missing_return",
+    }
     item["monitor"] = checks

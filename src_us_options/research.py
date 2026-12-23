@@ -135,21 +135,26 @@ def fixed(curve, target):
     return metric(sqrt((w1 + (w2 - w1) * (target - lo) / (hi - lo)) / target), **info)
 
 
-def surface(rows, spot, close):
+def surface(rows, spot, close, events=None):
     curve = {}
     if spot:
         for d in sorted({r.dte for r in rows}):
-            curve[d] = term([r for r in rows if r.dte == d], spot, close)
+            event = (events or {}).get(str(close.date() + timedelta(days=d)))
+            curve[d] = term([r for r in rows if r.dte == d], spot, close, event)
     targets = {"nearest": min(curve, default=None)}
     for d in TENORS:
         k = min(curve, key=lambda x: (abs(x - d), x), default=None)
         targets[str(d)] = k if k and abs(k - d) <= 5 else None
     actual = {label: curve.get(d) for label, d in targets.items()}
+    selection = {k: {"status": "selected" if t else "unaligned_spot" if not spot else "no_expiry",
+                     "iv": t["iv"]["status"] if t else "missing",
+                     "straddle": t["move_pct"]["status"] if t else "missing"}
+                 for k, t in actual.items()}
     interp = {str(d): fixed(curve, d) for d in TENORS}
     def slope(x, y):
         return metric(x - y if x is not None and y is not None else None)
     short, medium = actual["7"], actual["30"]
-    return {"actual": actual, "fixed": interp,
+    return {"actual": actual, "selection": selection, "fixed": interp,
             "short_minus_medium": slope(short["iv"]["value"] if short else None,
                                         medium["iv"]["value"] if medium else None),
             "fixed_7_minus_30": slope(interp["7"]["value"], interp["30"]["value"]),
@@ -214,22 +219,30 @@ def positions(rows, spot, day, sessions, asof):
                 "distance": float(k - spot) if spot else None,
                 "distance_pct": float((k - spot) * 100 / spot) if spot else None}
                for k in sorted(by_strike, key=lambda k: (-by_strike[k], k))[:5] if by_strike[k]]
-        concentration = {str(w): a.pct(sum(r.oi for r in part if r.distance <= w), total)
-                         if spot and total else None for w in (5, 10)}
+        concentration, distribution = {}, {}
+        for width in (5, 10):
+            band = [r for r in part if r.distance is not None and r.distance <= width]
+            concentration[str(width)] = a.pct(sum(r.oi for r in band), total) if spot else None
+            distribution[str(width)] = {
+                "below_pct": a.pct(sum(r.oi for r in band if r.strike < spot), total),
+                "at_pct": a.pct(sum(r.oi for r in band if r.strike == spot), total),
+                "above_pct": a.pct(sum(r.oi for r in band if r.strike > spot), total),
+            } if spot and total else None
         state = ("missing" if total is None else "zero_total" if total == 0 else
                  "partial" if size["missing_n"] else "ok")
         result["sides"][side] = {**size, "status": state, "top": top, "within_pct": concentration,
+                                 "around_spot": distribution,
                                  "expiry_pct": {d: a.pct(v, total) for d, v in sorted(by_expiry.items())}}
     return result
 
 
-def compute(rows, spot, close, sessions, prices):
+def compute(rows, spot, close, sessions, prices, *, events=None):
     day = close.date()
     dates = sorted({r.oi_date for r in rows if r.oi_date and r.oi is not None
                     and r.oi_date <= str(day)})
     asof = dates[-1] if dates else None
     rv = realized(prices, sessions, spot)
-    iv = surface(rows, spot, close)
+    iv = surface(rows, spot, close, events)
     near = iv["actual"]["30"]
     x, y = near["iv"]["value"] if near else None, rv["20"]["value"]
     comparable = x is not None and y is not None
@@ -242,5 +255,7 @@ def compute(rows, spot, close, sessions, prices):
                                   "zero_rv" if y == 0 else None),
         "weighted_iv": {"volume": weighted_iv(rows, "volume"), "oi": weighted_iv(rows, "oi", asof)},
         "pcr": ratio_set, "oi_asof": asof,
+        "oi_status": "missing" if not asof else "lagged" if asof < str(day) else "current",
+        "oi_dates": len(dates),
         "positions": {d: positions(rows, spot, day, sessions, d) for d in dates},
     }

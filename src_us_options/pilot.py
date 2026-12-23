@@ -337,7 +337,7 @@ def quality(contracts, snaps, close, *, rows=None):
 
 def volume_probe(api, symbols, close):
     # No bar is not necessarily a failure: an option may not have traded.
-    valid = {}
+    valid, inconsistent = {}, set()
     for batch in batched(sorted(symbols), 100):
         for page in pages(api, DATA + "bars", "bars", symbols=",".join(batch),
                           timeframe="1Day", start=close.replace(hour=0, minute=0).isoformat(),
@@ -353,8 +353,12 @@ def volume_probe(api, symbols, close):
                         continue
                     at = stamp(bar.get("t"))
                     v = bar.get("v")
-                    if at and at.date() == close.date() and type(v) is int and v >= 0:
+                    if at and at.date() == close.date() and type(v) is int and 0 <= v < 10**20:
+                        if name in valid and valid[name][0] != v:
+                            inconsistent.add(name)
                         valid[name] = (v, at.date().isoformat())
+    for name in inconsistent:
+        del valid[name]
     return valid
 
 

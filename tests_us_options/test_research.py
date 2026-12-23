@@ -79,6 +79,8 @@ class TermTest(unittest.TestCase):
         event = {"verified": True, "source": "issuer", "known_at": CLOSE - timedelta(days=2),
                      "release_at": end - timedelta(hours=1), "expiry_close": end}
         self.assertTrue(r.covers_event(CLOSE, end.date(), event))
+        curve = r.compute(pair(7), SPOT, CLOSE, SESSIONS, PRICES, events={str(end.date()): event})
+        self.assertTrue(curve["iv"]["actual"]["7"]["move_pct"]["earnings"])
         for change in ({"verified": False}, {"known_at": end}, {"release_at": end + timedelta(hours=1)},
                        {"release_at": CLOSE}, {"known_at": CLOSE.replace(tzinfo=None)},
                        {"source": ""}, {"expiry_close": end + timedelta(days=1)}):
@@ -153,6 +155,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual((call["sum"], len(call["top"])), (400, 5))
         self.assertEqual(call["top"][0]["distance"], 11)
         self.assertEqual(call["within_pct"]["5"], 70)
+        self.assertEqual(call["around_spot"]["5"], {"below_pct": 25, "at_pct": 12.5, "above_pct": 32.5})
         self.assertAlmostEqual(sum(call["expiry_pct"].values()), 100)
         self.assertIsNone(old["sides"]["put"]["sum"])
 
@@ -160,6 +163,7 @@ class FlowTest(unittest.TestCase):
         rows = [replace(x, distance=None) for x in pair(30)]
         item = compute(rows, spot=None)
         self.assertIsNone(item["iv"]["actual"]["nearest"])
+        self.assertEqual(item["iv"]["selection"]["nearest"]["status"], "unaligned_spot")
         self.assertEqual(item["pcr"]["all"]["volume"]["value"], 1)
         self.assertIsNone(item["pcr"]["core"]["volume"]["value"])
 

@@ -7,7 +7,7 @@ from contextlib import redirect_stdout
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
 from src_us_options import archive
@@ -47,6 +47,28 @@ def run(study, completed=None):
 
 
 class StudyTest(unittest.TestCase):
+    def test_conflicting_daily_volumes_are_missing(self):
+        api = Mock()
+        t = CLOSE.replace(hour=0).isoformat()
+        api.get.side_effect = [{"bars": {"test": [{"t": t, "v": 20}]}, "next_page_token": "more"},
+                               {"bars": {"test": [{"t": t, "v": 21}]}}]
+        self.assertEqual(p.volume_probe(api, ["test"], CLOSE), {})
+
+    def test_one_malformed_symbol_does_not_suppress_other_reports(self):
+        from src_us_options import research
+        compute = research.compute
+        calls = [0]
+        def once(*args):
+            calls[0] += 1
+            if calls[0] == 1:
+                raise ValueError("do not expose this")
+            return compute(*args)
+        with patch.object(research, "compute", side_effect=once):
+            report = run(p.Study())
+        self.assertEqual(report["research"]["availability"]["calculated"], 9)
+        self.assertEqual(report["status"], "research_partial")
+        self.assertNotIn("do not expose this", json.dumps(p.public_quality(report)))
+
     def test_unconfigured_still_recomputes_and_rejects_duplicate_stock(self):
         r = run(p.Study())
         public = p.public_quality(r)
