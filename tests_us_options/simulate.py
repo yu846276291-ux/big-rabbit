@@ -41,6 +41,9 @@ class Fixture:
         query = parse_qs(url.query)
         if url.path == "/v2/calendar":
             data = CAL
+        elif url.path == "/v2/stocks/bars":
+            at = self.close.replace(hour=0).isoformat()
+            data = {"bars": {s: [{"t": at, "c": 100}] for s in p.SYMBOLS}}
         elif url.path == "/v2/options/contracts":
             name = query["underlying_symbols"][0]
             self.rows = [make_contract(name, kind, strike, self.asof)

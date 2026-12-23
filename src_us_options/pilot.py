@@ -9,18 +9,26 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from http.client import HTTPException
 from itertools import batched
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
+# The isolated Actions entry point uses python -I, which omits the script directory.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src_us_options import analysis
+
 ET = ZoneInfo("America/New_York")
 CN = ZoneInfo("Asia/Shanghai")
 PAPER = "https://paper-api.alpaca.markets/v2/"
 DATA = "https://data.alpaca.markets/v1beta1/options/"
+STOCK_BARS = "https://data.alpaca.markets/v2/stocks/bars"
 SYMBOLS = ("SPY", "QQQ", "NVDA", "MU", "AVGO", "AMD", "NBIS", "CRWV", "IREN", "AAOI")
 SNAPSHOT_URLS = {DATA + "snapshots/" + symbol for symbol in SYMBOLS} | {DATA + "snapshots"}
-ENDPOINTS = SNAPSHOT_URLS | {PAPER + "calendar", PAPER + "options/contracts", DATA + "bars"}
+ENDPOINTS = SNAPSHOT_URLS | {PAPER + "calendar", PAPER + "options/contracts", DATA + "bars",
+                             STOCK_BARS}
 
 
 class Problem(Exception):
@@ -41,7 +49,8 @@ class Client:
         self.calls = self.limited = self.retries = 0
 
     def get(self, url, **params):
-        if url not in ENDPOINTS or (url in SNAPSHOT_URLS and params.get("feed") != "indicative"):
+        if (url not in ENDPOINTS or (url in SNAPSHOT_URLS and params.get("feed") != "indicative")
+                or (url == STOCK_BARS and params.get("feed") != "sip")):
             raise Problem("unsupported_endpoint_or_feed")
         req = Request(url + "?" + urlencode(params), headers=self.headers, method="GET")
         for attempt in range(3):
@@ -150,10 +159,6 @@ def trading_window(api, start, now, *, verify_latest=False):
     return sessions.index(day) + 1 if start else "daily", close
 
 
-def number(x):
-    return type(x) in (float, int) and -sys.float_info.max <= x <= sys.float_info.max
-
-
 def dated_oi(row, day):
     try:
         asof = iso_date(row["open_interest_date"])
@@ -229,52 +234,57 @@ def recheck_snapshots(api, contracts, snapshots):
     return gaps
 
 
-def quality(contracts, snaps, close):
-    """Keep raw field availability separate from quote freshness and spreads."""
-    counts = Counter()
+def stock_closes(api, close):
+    """Unadjusted consolidated history, requested at least 35 min after the close."""
+    candidates = {s: [] for s in SYMBOLS}
+    for page in pages(api, STOCK_BARS, "bars", symbols=",".join(SYMBOLS),
+                      timeframe="1Day", feed="sip", adjustment="raw",
+                      start=close.replace(hour=0, minute=0).isoformat(),
+                      end=close.isoformat(), limit=1000):
+        for name, bars in page.items():
+            if name in candidates and isinstance(bars, list):
+                candidates[name].extend(bars)
+    prices = {}
+    for name, bars in candidates.items():
+        # No nearest-date / previous-close substitution, no ambiguous duplicate bars.
+        if len(bars) != 1 or not isinstance(bars[0], dict):
+            continue
+        at = stamp(bars[0].get("t"))
+        value = bars[0].get("c")
+        if (at and at.date() == close.date() and at.time() == datetime.min.time()
+                and analysis.number(value) and value > 0):
+            prices[name] = Decimal(str(value))
+    return prices
+
+
+def observations(contracts, snaps, volumes, close, spot):
+    return [analysis.observe(c, snaps.get(s), volumes[s][0] if s in volumes else None,
+                             close, spot, stamp) for s, c in contracts.items()]
+
+
+def quality(contracts, snaps, close, *, rows=None):
+    """V1.0 field definitions. IV/Gamma coverage here still requires a near-close quote."""
     n = len(contracts)
     oi_dates = Counter(c.oi_date for c in contracts.values() if c.oi_date)
-    rates = {"dated_oi": round(100 * sum(oi_dates.values()) / n, 2)}
+    rates = {"dated_oi": analysis.pct(sum(oi_dates.values()), n)}
     result = {"contracts": n, "coverage_pct": rates, "oi_asof_counts": dict(oi_dates),
               "by_type": dict(Counter(c.kind for c in contracts.values()))}
-    if snaps is None:  # A failed request is not a measured 100% missing rate.
+    if snaps is None:
         return result
-    for symbol in contracts:
-        snap = snaps.get(symbol)
-        if not has_snapshot(snap):
-            continue
-        counts["snapshot"] += 1
-        iv = snap.get("impliedVolatility")
-        greeks = snap.get("greeks")
-        gamma = greeks.get("gamma") if isinstance(greeks, dict) else None
-        has_iv = number(iv) and iv > 0
-        has_gamma = number(gamma) and gamma >= 0
-        counts["has_iv"] += has_iv
-        counts["has_gamma"] += has_gamma
-        q = snap.get("latestQuote")
-        if not isinstance(q, dict):
-            continue
-        t = stamp(q.get("t"))
-        if not t or t.date() != close.date():
-            continue
-        counts["same_day_quote"] += 1
-        bid, ask = q.get("bp"), q.get("ap")
-        if not (number(bid) and number(ask) and 0 < bid <= ask):
-            continue
-        counts["two_sided"] += 1
-        if not close - timedelta(minutes=15) <= t <= close + timedelta(minutes=15):
-            continue
-        counts["near_close"] += 1
-        if (ask - bid) / ((ask + bid) / 2) <= 0.2:
-            counts["spread_le_20pct"] += 1
-        counts["iv"] += has_iv
-        counts["gamma"] += has_gamma
-    fields = ("snapshot", "same_day_quote", "two_sided", "near_close",
-              "spread_le_20pct", "iv", "gamma")
-    rates.update({k: round(100 * counts[k] / n, 2) for k in fields})
-    result["missing_pct"] = {
-        k: round(100 * (n - counts["has_" + k]) / n, 2) for k in ("iv", "gamma")
+    if rows is None:
+        rows = observations(contracts, snaps, {}, close, None)
+    counts = {
+        "snapshot": sum(r.snapshot for r in rows),
+        "same_day_quote": sum(r.quote_time is not None for r in rows),
+        "two_sided": sum(r.mid is not None for r in rows),
+        "near_close": sum(r.near for r in rows),
+        "spread_le_20pct": sum(r.near and r.spread <= 20 for r in rows),
+        "iv": sum(r.near and r.iv is not None for r in rows),
+        "gamma": sum(r.near and r.gamma is not None for r in rows),
     }
+    rates.update({k: analysis.pct(v, n) for k, v in counts.items()})
+    result["missing_pct"] = {k: analysis.pct(sum(getattr(r, k) is None for r in rows), n)
+                             for k in ("iv", "gamma")}
     return result
 
 
@@ -301,7 +311,7 @@ def volume_probe(api, symbols, close):
     return valid
 
 
-def probe(api, symbol, close):
+def probe(api, symbol, close, *, spot=None, pool=None):
     day = close.date()
     bounds = {"root_symbol": symbol, "expiration_date_gte": day + timedelta(days=1),
               "expiration_date_lte": day + timedelta(days=35), "limit": 1000}
@@ -317,49 +327,63 @@ def probe(api, symbol, close):
                 raise Problem("inconsistent_contract")
     if not contracts:
         raise Problem("no_standard_contracts")
-    missing = set()
+    errors = {}
+    snapshots = {}
+    gaps = set()
     try:
-        snapshots = {}
         for batch in pages(api, DATA + "snapshots/" + symbol, "snapshots",
                            feed="indicative", **bounds):
             snapshots.update(batch)
     except Problem as e:
         if str(e) == "http_401":
             raise
-        result = quality(contracts, None, close)
-        result.update(status="partial", snapshot_error=str(e))
+        errors["snapshot_error"] = str(e)
+        snapshots = None
     else:
         try:
             gaps = recheck_snapshots(api, contracts, snapshots)
         except Problem as e:
             if str(e) == "http_401":
                 raise
-            result = quality(contracts, snapshots, close)
-            result.update(status="partial", recheck_error=str(e))
-        else:
-            missing = {s for s in gaps if not has_snapshot(snapshots.get(s))}
-            result = quality(contracts, snapshots, close)
-            result["snapshot_recheck"] = {"requested": len(gaps), "recovered": len(gaps - missing)}
-            result["status"] = "ok" if result["coverage_pct"]["near_close"] else "no_valid_quotes"
-    result["excluded_rows"] = excluded
+            errors["recheck_error"] = str(e)
     try:
         volumes = volume_probe(api, contracts, close)
-        if missing:
-            result["snapshot_recheck"]["also_missing_bar_and_oi"] = sum(
-                s not in volumes and contracts[s].oi_date is None for s in missing)
-        result["volume_asof_counts"] = dict(Counter(d for _, d in volumes.values()))
-        result["coverage_pct"]["daily_volume_bar"] = round(100 * len(volumes) / len(contracts), 2)
     except Problem as e:
         if str(e) == "http_401":
             raise
-        result["volume_error"] = str(e)
-        result["status"] = "partial"
-    # A single usable quote is not evidence that an entire chain is healthy.
+        errors["volume_error"] = str(e)
+        volumes = {}
+
+    rows = observations(contracts, snapshots or {}, volumes, close, spot)
+    result = quality(contracts, snapshots, close, rows=rows)
+    result.update(errors, excluded_rows=excluded)
     rates = result["coverage_pct"]
-    if result["status"] == "ok" and (
-            rates["snapshot"] < 90 or not all(rates[field] for field in
-                                              ("iv", "gamma", "dated_oi", "daily_volume_bar"))):
+    if "volume_error" not in errors:
+        result["volume_asof_counts"] = dict(Counter(d for _, d in volumes.values()))
+        rates["daily_volume_bar"] = analysis.pct(len(volumes), len(contracts))
+    if "snapshot_error" not in errors and "recheck_error" not in errors:
+        missing = {s for s in gaps if not has_snapshot(snapshots.get(s))}
+        result["snapshot_recheck"] = {"requested": len(gaps), "recovered": len(gaps - missing)}
+        if missing and "volume_error" not in errors:
+            result["snapshot_recheck"]["also_missing_bar_and_oi"] = sum(
+                s not in volumes and contracts[s].oi_date is None for s in missing)
+
+    if errors:
         result["status"] = "partial"
+    elif not rates["near_close"]:
+        result["status"] = "no_valid_quotes"
+    elif rates["snapshot"] < 90 or not all(rates[k] for k in
+                                          ("iv", "gamma", "dated_oi", "daily_volume_bar")):
+        result["status"] = "partial"
+    else:
+        result["status"] = "ok"
+
+    # A failed API is different from a measured absence of data.
+    if not errors:
+        result["layers"] = analysis.layers(rows)
+        result["atm"] = analysis.atm(rows, spot)
+        if pool is not None:
+            pool.extend(rows)
     return result
 
 
@@ -367,15 +391,51 @@ def http_stats(api):
     return {"calls": api.calls, "limited": api.limited, "retries": api.retries}
 
 
-def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=False):
+def prior_success(day):
+    """Look up the dated quality artifact, scoped to this repo and trusted ref."""
+    name = f"options-v11-ok-{day}"
+    repo_id = int(os.environ["GITHUB_REPOSITORY_ID"])
+    ref = os.environ["GITHUB_REF_NAME"]
+    endpoint = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts"
+    request = Request(endpoint + "?" + urlencode({"name": name, "per_page": 100}), headers={
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + os.environ["ACTIONS_READ_TOKEN"],
+    })
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=15) as response:
+            payload = json.load(response)
+        artifacts = payload["artifacts"]
+        if not isinstance(artifacts, list) or payload["total_count"] != len(artifacts):
+            raise Problem("incomplete_run_history")
+        for item in artifacts:
+            run = item["workflow_run"]
+            if (item["name"] == name and not item["expired"] and run["head_branch"] == ref
+                    and run["repository_id"] == run["head_repository_id"] == repo_id):
+                return True
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        raise Problem("history_unavailable") from None
+    return False
+
+
+def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=False,
+            completed=None):
     now = now.astimezone(ET)
     session, close = trading_window(api, start, now, verify_latest=verify_latest)
     day = close.date() if close else now.date()
-    report = {"us_date": str(day), "feed": "indicative", "session": session,
+    report = {"version": "1.1", "us_date": str(day), "feed": "indicative", "session": session,
               "started_cn": now.astimezone(CN).isoformat(timespec="seconds")}
-    if close is None:
-        report.update(status="skipped", **http_stats(api))
+    if close is None or (completed and completed(day)):
+        report.update(status="skipped", reason=session if not close else "already_collected",
+                      **http_stats(api))
         return report
+    try:
+        spots = stock_closes(api, close)
+    except Problem as e:
+        if str(e) == "http_401":
+            raise
+        report["stock_error"] = str(e)
+        spots = {}
+    pool = []
     results = report["results"] = {}
     unauthorized = False
     for name in SYMBOLS:
@@ -386,15 +446,18 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
         t = time.perf_counter()
         before = http_stats(api)
         try:
-            item = probe(api, name, close)
+            item = probe(api, name, close, spot=spots.get(name), pool=pool)
         except Problem as e:
             item = {"status": str(e)}
             unauthorized = str(e) == "http_401"
         except (KeyError, ValueError, TypeError, AttributeError, OverflowError, IndexError):
             item = {"status": "invalid_payload"}
+        item["stock_date"] = str(day) if name in spots else None
         item["seconds"] = round(time.perf_counter() - t, 6)
         item.update({k: value - before[k] for k, value in http_stats(api).items()})
         results[name] = item
+    report["pooled"] = analysis.layers(pool)
+    report["pooled_symbols"] = [s for s, r in results.items() if "layers" in r]
     deadline = datetime.combine(day + timedelta(days=1),
                                 datetime.strptime("07:30", "%H:%M").time(), CN)
     end = clock().astimezone(CN)
@@ -402,7 +465,13 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
     ok = sum(r["status"] == "ok" for r in results.values())
     report.update(ok_symbols=ok, **http_stats(api),
                   finished_cn=end.isoformat(timespec="seconds"), before_deadline=end < deadline)
-    report["status"] = "ok" if ok == len(SYMBOLS) and (verify_latest or end < deadline) else "partial"
+    passed = ok == len(SYMBOLS) and len(spots) == len(SYMBOLS)
+    report.update(stock_feed="sip", aligned_symbols=len(spots),
+                  quality_status="ok" if passed else "partial",
+                  timing_status="on_time" if end < deadline else "late",
+                  accepted=passed and not verify_latest and end < deadline)
+    report["status"] = ("partial" if not passed else "late"
+                        if not verify_latest and end >= deadline else "ok")
     return report
 
 
@@ -419,6 +488,8 @@ def summary(report, *, simulated=False):
         lines.append(f"\n采集于北京时间 {report['started_cn']}。用最新快照核验最近收盘日，"
                      "仅验证字段质量，不计入按时试采。")
     if "results" not in report:
+        if report.get("reason") == "already_collected":
+            lines.append("\n当日已有通过质量检查的采集，跳过重复请求。")
         return "\n".join(lines) + "\n"
     lines += [
         (f"\n通过 {report['ok_symbols']}/{len(report['results'])} · "
@@ -444,6 +515,7 @@ def summary(report, *, simulated=False):
                  volume or None, rates.get("dated_oi"), dates or None, item["limited"],
                  item["retries"], item["seconds"]]
         lines.append("| " + " | ".join("—" if x is None else str(x) for x in cells) + " |")
+    lines.append(analysis.summary(report))
     return "\n".join(lines) + "\n"
 
 
@@ -454,7 +526,8 @@ def main():
         start = os.getenv("PILOT_START")
         start = iso_date(start) if start else None
         api = Client(os.getenv("APCA_API_KEY_ID"), os.getenv("APCA_API_SECRET_KEY"))
-        report = collect(api, start, now, verify_latest=os.getenv("VERIFY_LATEST") == "true")
+        report = collect(api, start, now, verify_latest=os.getenv("VERIFY_LATEST") == "true",
+                         completed=prior_success if os.getenv("OPTIONS_REPORT") else None)
     except Problem as e:
         report = {"status": "failed", "error": str(e)}
     except Exception:  # noqa: BLE001
@@ -462,11 +535,17 @@ def main():
         report = {"status": "failed", "error": "invalid_configuration_or_response"}
     if api:
         report.update(http_stats(api))
-    print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
+    if "results" in report and (output := os.getenv("OPTIONS_REPORT")):
+        Path(output).write_text(json.dumps(report, allow_nan=False), encoding="utf-8")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            print(f"artifact=options-v11-{report['quality_status']}-{report['us_date']}", file=out)
+    print(json.dumps(analysis.brief(report), indent=2, sort_keys=True, allow_nan=False))
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as out:
             out.write(summary(report))
-    return 0 if report["status"] in ("ok", "skipped") else 1
+    if report["status"] == "late":
+        print("::warning::数据质量通过，超过北京时间 07:30，未通过准时验收。")
+    return 0 if report["status"] in ("ok", "late", "skipped") else 1
 
 
 if __name__ == "__main__":

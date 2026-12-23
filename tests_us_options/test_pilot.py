@@ -68,7 +68,7 @@ class SessionTest(unittest.TestCase):
 
     def test_verify_latest_before_open(self):
         early = NOW.replace(hour=3)
-        api = fake(CAL[:2])
+        api = fake(CAL[:2], {"bars": {}})
         with patch.object(p, "probe", return_value={"status": "ok"}) as probe:
             r = p.collect(api, None, early, lambda: early, verify_latest=True)
         self.assertEqual(r["us_date"], "2026-12-21")
@@ -96,7 +96,9 @@ class SessionTest(unittest.TestCase):
         for month, expected_hour in [(7, 18), (12, 17)]:
             start = datetime(2026, month, 23, 6, 30, tzinfo=p.CN)
             day = date(2026, month, 22)
-            api = fake([{"date": str(day), "close": "16:00"}])
+            at = start.astimezone(p.ET).replace(hour=0, minute=0).isoformat()
+            api = fake([{"date": str(day), "close": "16:00"}],
+                       {"bars": {s: [{"t": at, "c": 100}] for s in p.SYMBOLS}})
             with patch.object(p, "probe", return_value={"status": "ok"}):
                 r = p.collect(api, None, start, Mock(return_value=start))
             self.assertEqual(start.astimezone(p.ET).hour, expected_hour)
@@ -177,7 +179,7 @@ class DataTest(unittest.TestCase):
             self.assertEqual(r["us_date"], CAL[i]["date"])
             self.assertEqual(r["limited"], int(i == 0))
             self.assertEqual(r["results"]["SPY"]["limited"], r["limited"])
-            self.assertEqual(sum(x["calls"] for x in r["results"].values()), r["calls"] - 1)
+            self.assertEqual(sum(x["calls"] for x in r["results"].values()), r["calls"] - 2)
             self.assertEqual(r["results"]["QQQ"]["missing_pct"], {"iv": 20, "gamma": 20})
             self.assertIn("离线模拟", p.summary(r, simulated=True))
 
@@ -228,10 +230,10 @@ class DataTest(unittest.TestCase):
                 list(p.pages(fake(record), "unused", "bars"))
 
     def test_unauthorized_stops_without_losing_coverage_of_statuses(self):
-        api = fake(CAL, {"option_contracts": [contract()]}, p.Problem("http_401"))
+        api = fake(CAL, {"bars": {}}, {"option_contracts": [contract()]}, p.Problem("http_401"))
         with patch.object(p, "SYMBOLS", ["MU", "AMD"]):
             r = p.collect(api, START, NOW, lambda: NOW)
-        self.assertEqual(api.get.call_count, 3)
+        self.assertEqual(api.get.call_count, 4)
         self.assertEqual(r["results"]["MU"]["status"], "http_401")
         self.assertEqual(r["results"]["AMD"]["status"], "skipped_auth")
 
@@ -304,14 +306,17 @@ class DataTest(unittest.TestCase):
     def test_partial_and_continue(self):
         with patch.object(p, "SYMBOLS", ["MU", "AMD"]), patch.object(
                 p, "probe", side_effect=[p.Problem("http_403"), {"status": "ok"}]):
-            r = p.collect(fake(CAL), START, NOW, lambda: NOW)
+            r = p.collect(fake(CAL, {"bars": {}}), START, NOW, lambda: NOW)
         self.assertEqual((r["status"], r["ok_symbols"]), ("partial", 1))
         self.assertTrue(r["before_deadline"])
 
     def test_deadline(self):
-        with patch.object(p, "probe", side_effect=lambda *_: {"status": "ok"}):
+        with patch.object(p, "probe", return_value={"status": "ok"}), \
+                patch.object(p, "stock_closes", return_value=dict.fromkeys(p.SYMBOLS, 100)):
             r = p.collect(fake(CAL), START, NOW, lambda: NOW + timedelta(hours=1))
-        self.assertEqual((r["before_deadline"], r["status"]), (False, "partial"))
+        self.assertEqual((r["before_deadline"], r["status"]), (False, "late"))
+        self.assertEqual(r["quality_status"], "ok")
+        self.assertFalse(r["accepted"])
 
 
 class SecurityTest(unittest.TestCase):
