@@ -1,5 +1,7 @@
 name: 美股期权采集与质量检查
 on:
+  push:
+    branches: ['codex/us-options-v1.2']
   workflow_dispatch:
     inputs:
       verify_latest:
@@ -44,8 +46,10 @@ jobs:
       contents: read
       actions: read
     if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      (github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/codex/us-options-v1.2' &&
+      github.repository == 'yu846276291-ux/big-rabbit' && github.actor == 'yu846276291-ux')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,8 +65,9 @@ jobs:
         env:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+          OPTIONS_ARCHIVE_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.OPTIONS_ARCHIVE_TOKEN || '' }}
           PILOT_START: ${{ github.event_name == 'schedule' && vars.OPTIONS_PILOT_START || '' }}
-          VERIFY_LATEST: ${{ inputs.verify_latest || false }}
+          VERIFY_LATEST: ${{ github.event_name == 'push' || inputs.verify_latest || false }}
           ACTIONS_READ_TOKEN: ${{ github.token }}
           OPTIONS_REPORT: options-quality.json
         run: python -I src_us_options/pilot.py

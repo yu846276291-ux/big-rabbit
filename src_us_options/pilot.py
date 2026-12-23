@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src_us_options import analysis
+from src_us_options.study import Study
 
 ET = ZoneInfo("America/New_York")
 CN = ZoneInfo("Asia/Shanghai")
@@ -257,6 +258,52 @@ def stock_closes(api, close):
     return prices
 
 
+def research_inputs(api, close, study):
+    """Pull a calendar window and one batch of split-adjusted closes, never future bars."""
+    day = close.date()
+    start = day - timedelta(days=420)
+    study.close = close
+    study.calendar_ok, study.price_api_error = False, True
+    study.sessions = [str(day)]
+    try:
+        data = api.get(PAPER + "calendar", start=start, end=day)
+        days = [iso_date(x["date"]) for x in data]
+        if (not isinstance(data, list) or len(days) < 253 or days != sorted(set(days))
+                or days[0] < start or days[-1] != day or any(d.weekday() > 4 for d in days)
+                or data[-1]["close"] != close.strftime("%H:%M")):
+            return
+        study.sessions = list(map(str, days[-260:]))
+        study.calendar_ok = True
+        candidates = {s: {} for s in SYMBOLS}
+        for page in pages(api, STOCK_BARS, "bars", symbols=",".join(SYMBOLS),
+                          timeframe="1Day", feed="sip", adjustment="split", asof=str(day),
+                          start=datetime.combine(days[-61], datetime.min.time(), ET).isoformat(),
+                          end=close.isoformat(), limit=1000):
+            for name, bars in page.items():
+                if name not in candidates or not isinstance(bars, list):
+                    continue
+                for bar in bars:
+                    if not isinstance(bar, dict):
+                        continue
+                    at = stamp(bar.get("t"))
+                    if (not at or at.time() != datetime.min.time()
+                            or str(at.date()) not in study.sessions[-61:]):
+                        continue
+                    d, price = str(at.date()), bar.get("c")
+                    if d in candidates[name] or not analysis.number(price) or price <= 0:
+                        candidates[name][d] = None
+                    else:
+                        candidates[name][d] = Decimal(str(price))
+        study.prices = {s: {d: v for d, v in values.items() if v is not None}
+                        for s, values in candidates.items()}
+        study.price_api_error = False
+    except Problem as e:
+        if str(e) == "http_401":
+            raise
+    except (ValueError, TypeError, KeyError, IndexError):
+        return
+
+
 def observations(contracts, snaps, volumes, close, spot):
     return [analysis.observe(c, snaps.get(s), volumes[s][0] if s in volumes else None,
                              close, spot, stamp) for s, c in contracts.items()]
@@ -311,7 +358,7 @@ def volume_probe(api, symbols, close):
     return valid
 
 
-def probe(api, symbol, close, *, spot=None, pool=None):
+def probe(api, symbol, close, *, spot=None, pool=None, study=None):
     day = close.date()
     bounds = {"root_symbol": symbol, "expiration_date_gte": day + timedelta(days=1),
               "expiration_date_lte": day + timedelta(days=35), "limit": 1000}
@@ -355,6 +402,8 @@ def probe(api, symbol, close, *, spot=None, pool=None):
         volumes = {}
 
     rows = observations(contracts, snapshots or {}, volumes, close, spot)
+    if study is not None:
+        study.rows[symbol] = rows, spot
     result = quality(contracts, snapshots, close, rows=rows)
     result.update(errors, excluded_rows=excluded)
     rates = result["coverage_pct"]
@@ -418,13 +467,13 @@ def prior_success(day):
 
 
 def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=False,
-            completed=None):
+            completed=None, study=None):
     now = now.astimezone(ET)
     session, close = trading_window(api, start, now, verify_latest=verify_latest)
     day = close.date() if close else now.date()
-    report = {"version": "1.1", "us_date": str(day), "feed": "indicative", "session": session,
+    report = {"version": "1.2", "us_date": str(day), "feed": "indicative", "session": session,
               "started_cn": now.astimezone(CN).isoformat(timespec="seconds")}
-    if close is None or (completed and completed(day)):
+    if close is None or (completed and completed(day)) or (study and study.completed(day)):
         report.update(status="skipped", reason=session if not close else "already_collected",
                       **http_stats(api))
         return report
@@ -435,6 +484,8 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
             raise
         report["stock_error"] = str(e)
         spots = {}
+    if study:
+        research_inputs(api, close, study)
     pool = []
     results = report["results"] = {}
     unauthorized = False
@@ -446,7 +497,7 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
         t = time.perf_counter()
         before = http_stats(api)
         try:
-            item = probe(api, name, close, spot=spots.get(name), pool=pool)
+            item = probe(api, name, close, spot=spots.get(name), pool=pool, study=study)
         except Problem as e:
             item = {"status": str(e)}
             unauthorized = str(e) == "http_401"
@@ -472,6 +523,10 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
                   accepted=passed and not verify_latest and end < deadline)
     report["status"] = ("partial" if not passed else "late"
                         if not verify_latest and end >= deadline else "ok")
+    if study:
+        study.finish(report)
+        if not report["research"]["complete"]:
+            report.update(status="research_partial", accepted=False)
     return report
 
 
@@ -515,8 +570,30 @@ def summary(report, *, simulated=False):
                  volume or None, rates.get("dated_oi"), dates or None, item["limited"],
                  item["retries"], item["seconds"]]
         lines.append("| " + " | ".join("—" if x is None else str(x) for x in cells) + " |")
-    lines.append(analysis.summary(report))
+    if "pooled" in report:
+        lines.append(analysis.summary(report))
+    if "research" in report:
+        checks = report["research"]
+        lines.append(f"\n研究计算 {checks['availability'].get('calculated', 0)} 个标的，"
+                     f"复算 {sum(checks['recomputed'].values())} 项，归档 {checks['archive']}。")
+        lines.append(f"\n采集质量 {report['quality_status']}，时效 {report['timing_status']}。")
     return "\n".join(lines) + "\n"
+
+
+def public_quality(report):
+    """Explicit public schema. Never serialize private study objects or weighted amounts."""
+    if "results" not in report:
+        return report
+    fields = ("version", "us_date", "feed", "session", "started_cn", "finished_cn", "status",
+              "quality_status", "timing_status", "accepted", "calls", "limited", "retries",
+              "elapsed_s", "ok_symbols", "before_deadline", "aligned_symbols", "research")
+    result = {k: report[k] for k in fields if k in report}
+    allowed = ("coverage_pct", "missing_pct", "by_type", "status", "stock_date", "seconds",
+               "calls", "limited", "retries", "oi_asof_counts", "volume_asof_counts",
+               "snapshot_error", "recheck_error", "volume_error", "contracts")
+    result["results"] = {s: {k: v[k] for k in allowed if k in v}
+                         for s, v in report["results"].items()}
+    return result
 
 
 def main():
@@ -526,7 +603,8 @@ def main():
         start = os.getenv("PILOT_START")
         start = iso_date(start) if start else None
         api = Client(os.getenv("APCA_API_KEY_ID"), os.getenv("APCA_API_SECRET_KEY"))
-        report = collect(api, start, now, verify_latest=os.getenv("VERIFY_LATEST") == "true",
+        study = Study(os.getenv("OPTIONS_ARCHIVE_TOKEN"))
+        report = collect(api, start, now, study=study, verify_latest=os.getenv("VERIFY_LATEST") == "true",
                          completed=prior_success if os.getenv("OPTIONS_REPORT") else None)
     except Problem as e:
         report = {"status": "failed", "error": str(e)}
@@ -535,16 +613,20 @@ def main():
         report = {"status": "failed", "error": "invalid_configuration_or_response"}
     if api:
         report.update(http_stats(api))
+    report = public_quality(report)
     if "results" in report and (output := os.getenv("OPTIONS_REPORT")):
         Path(output).write_text(json.dumps(report, allow_nan=False), encoding="utf-8")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            print(f"artifact=options-v11-{report['quality_status']}-{report['us_date']}", file=out)
-    print(json.dumps(analysis.brief(report), indent=2, sort_keys=True, allow_nan=False))
+            quality_tag = "partial" if report["status"] == "research_partial" else report["quality_status"]
+            print(f"artifact=options-v11-{quality_tag}-{report['us_date']}", file=out)
+    print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as out:
             out.write(summary(report))
     if report["status"] == "late":
         print("::warning::数据质量通过，超过北京时间 07:30，未通过准时验收。")
+    if report.get("research", {}).get("archive") == "unconfigured":
+        print("::warning::未启用私有归档，研究报告仅在内存中验证，不保留历史。")
     return 0 if report["status"] in ("ok", "late", "skipped") else 1
 
 

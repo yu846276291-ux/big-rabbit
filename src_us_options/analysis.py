@@ -22,6 +22,7 @@ class Observation:
     gamma: float | None
     volume: int | None
     oi: int | None
+    oi_date: str | None = None
 
 
 def number(x):
@@ -53,7 +54,7 @@ def observe(contract, snap, volume, close, spot, stamp):
         has_snapshot, t, spread, mid, near,
         iv if number(iv) and iv > 0 else None,
         gamma if number(gamma) and gamma >= 0 else None,
-        volume, contract.open_interest,
+        volume, contract.open_interest, contract.oi_date,
     )
 
 
@@ -145,11 +146,16 @@ def pair_values(call, put, spot):
             comb if isfinite(comb) and comb > 0 else None)
 
 
-def atm_expiry(rows, spot):
+def atm_pair(rows):
     """Select by geometry first. Never move the strike to hide a missing leg."""
     closest = min(rows, key=lambda r: (r.distance, r.strike))
     core = [r for r in rows if r.distance <= 5]
     pair = {r.kind: r for r in core if r.strike == closest.strike}
+    return closest, core, pair
+
+
+def atm_expiry(rows, spot):
+    closest, core, pair = atm_pair(rows)
     call, put = pair.get("call"), pair.get("put")
     iv, cost = pair_values(call, put, spot)
     flags = []
