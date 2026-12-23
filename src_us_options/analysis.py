@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from math import ceil, isfinite
 from statistics import median
+from sys import float_info
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +25,7 @@ class Observation:
 
 
 def number(x):
-    return type(x) in (float, int) and -1e308 <= x <= 1e308
+    return type(x) in (float, int) and -float_info.max <= x <= float_info.max
 
 
 def observe(contract, snap, volume, close, spot, stamp):
@@ -40,7 +41,8 @@ def observe(contract, snap, volume, close, spot, stamp):
     near = False
     if t and number(bid) and number(ask) and 0 < bid <= ask:
         mid = bid + (ask - bid) / 2
-        spread = (ask - bid) / mid * 100
+        # Decimal API quotes can straddle a histogram edge due to float conversion.
+        spread = round((ask - bid) / mid * 100, 10)
         near = abs(t - close) <= timedelta(minutes=15)
     iv = snap.get("impliedVolatility")
     greeks = snap.get("greeks")
@@ -165,7 +167,7 @@ def atm_expiry(rows, spot):
     cost_ok = cost is not None and not flags
     if iv is None:
         flags.append("iv_unavailable")
-    elif abs(call.iv - put.iv) > .05:
+    elif abs(Decimal(str(call.iv)) - Decimal(str(put.iv))) > Decimal("0.05"):
         flags.append("iv_disagreement")
     return {"dte": closest.dte, "core_n": len(core),
             "core_near_iv_n": sum(r.near and r.iv is not None for r in core),

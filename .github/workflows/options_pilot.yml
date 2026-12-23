@@ -65,7 +65,7 @@ jobs:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
           PILOT_START: ${{ github.event_name == 'schedule' && vars.OPTIONS_PILOT_START || '' }}
-          VERIFY_LATEST: 'true'
+          VERIFY_LATEST: ${{ inputs.verify_latest || false }}
           ACTIONS_READ_TOKEN: ${{ github.token }}
           OPTIONS_REPORT: options-quality.json
         run: python -I src_us_options/pilot.py

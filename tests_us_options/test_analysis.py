@@ -112,8 +112,34 @@ class LayersTest(unittest.TestCase):
                       '"atm_iv"', '261231C', '261231P'):
             self.assertNotIn(field, text)
 
+    def test_layer_totals_and_legacy_coverages_reconcile(self):
+        r = simulate(1)
+        for item in r["results"].values():
+            all_metrics = item["layers"]["bands"]["all"]["both"]
+            self.assertEqual(item["contracts"], all_metrics["n"])
+            for field in ("iv", "gamma"):
+                self.assertEqual(item["coverage_pct"][field], all_metrics["coverage_pct"]["near_" + field])
+                self.assertAlmostEqual(item["missing_pct"][field] + all_metrics["coverage_pct"][field], 100)
+            self.assertEqual(sum(x["core_n"] for x in item["atm"]["by_expiry"]),
+                             item["layers"]["bands"]["within_5"]["both"]["n"])
+        for group in r["pooled"]["bands"].values():
+            self.assertEqual(group["both"]["n"], group["call"]["n"] + group["put"]["n"])
+            for m in group.values():
+                for key in ("volume_weighted_iv", "oi_weighted_gamma"):
+                    self.assertEqual(sum(m[key][k] for k in ("positive_n", "missing_n", "zero_n")),
+                                     m["n"])
+
 
 class ATMTest(unittest.TestCase):
+    def test_inclusive_boundaries_for_atm_screen_and_spread(self):
+        contract = p.standard_contract(make_contract("MU", "call", 100, DAY), "MU", DAY)
+        snap = {"latestQuote": {"bp": .9, "ap": 1.1, "t": CLOSE.isoformat()},
+                "impliedVolatility": .4}
+        call = a.observe(contract, snap, 1, CLOSE, SPOT, p.stamp)
+        put = row(kind="put", iv=.35, quote_time=CLOSE - timedelta(seconds=60))
+        self.assertEqual(call.spread, 20)
+        self.assertTrue(a.atm_expiry([call, put], SPOT)["atm_iv_pass"])
+
     def test_pair_arithmetic_and_no_private_values_in_report(self):
         call = row(iv=.36, mid=2.75)
         put = row(kind="put", iv=.40, mid=3.5)
