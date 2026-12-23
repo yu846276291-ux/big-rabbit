@@ -195,11 +195,13 @@ class ScheduleTest(unittest.TestCase):
         env = {"GITHUB_REPOSITORY_ID": "12", "GITHUB_REF_NAME": "main",
                "GITHUB_REPOSITORY": "demo/project", "ACTIONS_READ_TOKEN": "fixture"}
         run = {"repository_id": 12, "head_repository_id": 12, "head_branch": "main"}
-        item = {"name": "options-v11-ok-2026-12-22", "workflow_run": run, "expired": False}
+        item = {"name": "options-v121-ok-2026-12-22", "workflow_run": run, "expired": False}
         with patch.dict(os.environ, env), patch.object(p, "build_opener") as build:
             for data, expected in [(item, True), (dict(item, expired=True), False),
-                                   (dict(item, name="options-v11-partial-2026-12-22"), False),
-                                   (dict(item, name="options-v11-ok-2026-12-21"), False),
+                                   (dict(item, name="options-v11-ok-2026-12-22"), False),
+                                   (dict(item, name="options-v12-ok-2026-12-22"), False),
+                                   (dict(item, name="options-v121-partial-2026-12-22"), False),
+                                   (dict(item, name="options-v121-ok-2026-12-21"), False),
                                    (dict(item, workflow_run=dict(run, head_branch="other")), False),
                                    (dict(item, workflow_run=dict(run, head_repository_id=99)), False)]:
                 response = {"artifacts": [data], "total_count": 1}
@@ -231,7 +233,7 @@ class ScheduleTest(unittest.TestCase):
                     patch("sys.stdout", new_callable=io.StringIO) as stdout:
                 self.assertEqual(p.main(), 0)
                 self.assertIn("::warning::", stdout.getvalue())
-            self.assertIn("artifact=options-v11-ok-2026-12-21", (path / "out").read_text())
+            self.assertIn("artifact=options-v121-ok-2026-12-21", (path / "out").read_text())
             text = (path / "quality").read_text()
             self.assertNotIn("TESTSECRET", text)
             self.assertFalse(json.loads(text)["accepted"])

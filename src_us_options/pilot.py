@@ -1,4 +1,5 @@
 """Read-only US options collection. Keep contract data in memory only."""
+import hashlib
 import json
 import os
 import sys
@@ -19,6 +20,7 @@ from zoneinfo import ZoneInfo
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src_us_options import analysis
+from src_us_options.archive import VERSION
 from src_us_options.study import Study
 
 ET = ZoneInfo("America/New_York")
@@ -26,6 +28,7 @@ CN = ZoneInfo("Asia/Shanghai")
 PAPER = "https://paper-api.alpaca.markets/v2/"
 DATA = "https://data.alpaca.markets/v1beta1/options/"
 STOCK_BARS = "https://data.alpaca.markets/v2/stocks/bars"
+QUALITY_PREFIX = "options-v" + VERSION.replace(".", "")
 SYMBOLS = ("SPY", "QQQ", "NVDA", "MU", "AVGO", "AMD", "NBIS", "CRWV", "IREN", "AAOI")
 SNAPSHOT_URLS = {DATA + "snapshots/" + symbol for symbol in SYMBOLS} | {DATA + "snapshots"}
 ENDPOINTS = SNAPSHOT_URLS | {PAPER + "calendar", PAPER + "options/contracts", DATA + "bars",
@@ -362,12 +365,37 @@ def volume_probe(api, symbols, close):
     return valid
 
 
-def probe(api, symbol, close, *, spot=None, pool=None, study=None):
+def universe_stats(rows, close, started, listed, quoted, finished, errors):
+    """The active listing is a query-time universe, not a historical closing roster."""
+    n = len(rows)
+    has_quotes = "snapshot_error" not in errors
+    complete = not errors
+    snapshots = sum(r.snapshot for r in rows) if has_quotes else None
+    near = sum(r.near for r in rows) if has_quotes else None
+    observed = sum(r.quote_time is not None or r.volume is not None for r in rows) if complete else None
+    same_date = started.date() == finished.date() == close.date()
+    return {
+        "contracts_start_et": started.isoformat(), "contracts_end_et": listed.isoformat(),
+        "snapshots_end_et": quoted.isoformat(), "query_end_et": finished.isoformat(),
+        "query_same_et_day": same_date, "contracts_n": n, "snapshot_n": snapshots,
+        "no_snapshot_n": n - snapshots if has_quotes else None,
+        "same_day_quote_n": sum(r.quote_time is not None for r in rows) if has_quotes else None,
+        "two_sided_n": sum(r.mid is not None for r in rows) if has_quotes else None,
+        "near_close_n": near, "near_close_per_snapshot_pct": analysis.pct(near, snapshots) if snapshots else None,
+        "near_iv_n": sum(r.near and r.iv is not None for r in rows) if has_quotes else None,
+        "volume_n": sum(r.volume is not None for r in rows) if "volume_error" not in errors else None,
+        "same_day_evidence_n": observed, "no_same_day_evidence_n": n - observed if complete else None,
+        "same_day_evidence_pct": analysis.pct(observed, n) if complete else None,
+    }
+
+
+def probe(api, symbol, close, *, spot=None, pool=None, study=None, clock=lambda: datetime.now(ET)):
     day = close.date()
     bounds = {"root_symbol": symbol, "expiration_date_gte": day + timedelta(days=1),
               "expiration_date_lte": day + timedelta(days=35), "limit": 1000}
     contracts = {}
     excluded = 0
+    started = clock().astimezone(ET)
     for batch in pages(api, PAPER + "options/contracts", "option_contracts",
                        underlying_symbols=symbol, status="active", show_deliverables="true", **bounds):
         for item in batch:
@@ -376,6 +404,7 @@ def probe(api, symbol, close, *, spot=None, pool=None, study=None):
                 excluded += 1
             elif contracts.setdefault(contract.symbol, contract) != contract:
                 raise Problem("inconsistent_contract")
+    listed = clock().astimezone(ET)
     if not contracts:
         raise Problem("no_standard_contracts")
     errors = {}
@@ -397,6 +426,7 @@ def probe(api, symbol, close, *, spot=None, pool=None, study=None):
             if str(e) == "http_401":
                 raise
             errors["recheck_error"] = str(e)
+    quoted = clock().astimezone(ET)
     try:
         volumes = volume_probe(api, contracts, close)
     except Problem as e:
@@ -405,10 +435,19 @@ def probe(api, symbol, close, *, spot=None, pool=None, study=None):
         errors["volume_error"] = str(e)
         volumes = {}
 
+    finished = clock().astimezone(ET)
     rows = observations(contracts, snapshots or {}, volumes, close, spot)
     if study is not None:
         study.rows[symbol] = rows, spot
+        # Keep only hashes in private diagnostics, never the roster or contract quotes.
+        study.rosters[symbol] = {
+            "contracts": hashlib.sha256("\n".join(sorted(contracts)).encode()).hexdigest(),
+            "snapshots": hashlib.sha256("\n".join(sorted(
+                s for s in contracts if has_snapshot((snapshots or {}).get(s))
+            )).encode()).hexdigest() if snapshots is not None else None,
+        }
     result = quality(contracts, snapshots, close, rows=rows)
+    result["universe"] = universe_stats(rows, close, started, listed, quoted, finished, errors)
     result.update(errors, excluded_rows=excluded)
     rates = result["coverage_pct"]
     if "volume_error" not in errors:
@@ -446,7 +485,7 @@ def http_stats(api):
 
 def prior_success(day):
     """Look up the dated quality artifact, scoped to this repo and trusted ref."""
-    name = f"options-v11-ok-{day}"
+    name = f"{QUALITY_PREFIX}-ok-{day}"
     repo_id = int(os.environ["GITHUB_REPOSITORY_ID"])
     ref = os.environ["GITHUB_REF_NAME"]
     endpoint = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts"
@@ -475,11 +514,19 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
     now = now.astimezone(ET)
     session, close = trading_window(api, start, now, verify_latest=verify_latest)
     day = close.date() if close else now.date()
-    report = {"version": "1.2", "us_date": str(day), "feed": "indicative", "session": session,
+    report = {"version": VERSION, "us_date": str(day), "feed": "indicative", "session": session,
               "started_cn": now.astimezone(CN).isoformat(timespec="seconds")}
-    if close is None or (completed and completed(day)) or (study and study.completed(day)):
-        report.update(status="skipped", reason=session if not close else "already_collected",
-                      **http_stats(api))
+    if close is None:
+        report.update(status="skipped", reason=session, **http_stats(api))
+        return report
+    # Public artifacts cannot prove that a private transaction committed.
+    private = study is not None and study.store is not None
+    duplicate = study.completed(day) if private else completed and completed(day)
+    if duplicate:
+        report.update(status="skipped", reason="already_collected", **http_stats(api),
+                      dedup_source="private_archive" if private else "quality_artifact",
+                      archive_status="saved" if private else "unconfigured",
+                      archive_complete=private)
         return report
     try:
         spots = stock_closes(api, close)
@@ -501,7 +548,7 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
         t = time.perf_counter()
         before = http_stats(api)
         try:
-            item = probe(api, name, close, spot=spots.get(name), pool=pool, study=study)
+            item = probe(api, name, close, spot=spots.get(name), pool=pool, study=study, clock=clock)
         except Problem as e:
             item = {"status": str(e)}
             unauthorized = str(e) == "http_401"
@@ -530,7 +577,13 @@ def collect(api, start, now, clock=lambda: datetime.now(CN), *, verify_latest=Fa
     if study:
         study.finish(report)
         if not report["research"]["complete"]:
-            report.update(status="research_partial", accepted=False)
+            if report["archive_status"] in ("failed", "unavailable"):
+                report["status"] = "archive_failed"
+            elif report["research_status"] != "ok":
+                report["status"] = "research_partial"
+            else:
+                report["status"] = "partial"
+            report["accepted"] = False
     return report
 
 
@@ -548,7 +601,9 @@ def summary(report, *, simulated=False):
                      "仅验证字段质量，不计入按时试采。")
     if "results" not in report:
         if report.get("reason") == "already_collected":
-            lines.append("\n当日已有通过质量检查的采集，跳过重复请求。")
+            reason = ("同版本完整私有归档" if report.get("dedup_source") == "private_archive"
+                      else "同版本质量采集标记")
+            lines.append(f"\n当日已有{reason}，跳过重复请求。")
         return "\n".join(lines) + "\n"
     lines += [
         (f"\n通过 {report['ok_symbols']}/{len(report['results'])} · "
@@ -580,7 +635,8 @@ def summary(report, *, simulated=False):
         checks = report["research"]
         lines.append(f"\n研究计算 {checks['availability'].get('calculated', 0)} 个标的，"
                      f"复算 {sum(checks['recomputed'].values())} 项，归档 {checks['archive']}。")
-        lines.append(f"\n采集质量 {report['quality_status']}，时效 {report['timing_status']}。")
+        lines.append(f"\n采集质量 {report['quality_status']}，计算 {report['research_status']}，"
+                     f"报告完整 {report['report_complete']}，时效 {report['timing_status']}。")
     return "\n".join(lines) + "\n"
 
 
@@ -590,11 +646,12 @@ def public_quality(report):
         return report
     fields = ("version", "us_date", "feed", "session", "started_cn", "finished_cn", "status",
               "quality_status", "timing_status", "accepted", "calls", "limited", "retries",
-              "elapsed_s", "ok_symbols", "before_deadline", "aligned_symbols", "research")
+              "elapsed_s", "ok_symbols", "before_deadline", "aligned_symbols", "research",
+              "research_status", "archive_status", "archive_complete", "report_complete")
     result = {k: report[k] for k in fields if k in report}
     allowed = ("coverage_pct", "missing_pct", "by_type", "status", "stock_date", "seconds",
                "calls", "limited", "retries", "oi_asof_counts", "volume_asof_counts",
-               "snapshot_error", "recheck_error", "volume_error", "contracts")
+               "snapshot_error", "recheck_error", "volume_error", "contracts", "universe")
     result["results"] = {s: {k: v[k] for k in allowed if k in v}
                          for s, v in report["results"].items()}
     return result
@@ -621,8 +678,8 @@ def main():
     if "results" in report and (output := os.getenv("OPTIONS_REPORT")):
         Path(output).write_text(json.dumps(report, allow_nan=False), encoding="utf-8")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            quality_tag = "partial" if report["status"] == "research_partial" else report["quality_status"]
-            print(f"artifact=options-v11-{quality_tag}-{report['us_date']}", file=out)
+            quality_tag = "ok" if report["status"] in ("ok", "late") else "partial"
+            print(f"artifact={QUALITY_PREFIX}-{quality_tag}-{report['us_date']}", file=out)
     print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
     if path := os.getenv("GITHUB_STEP_SUMMARY"):
         with open(path, "a", encoding="utf-8") as out:

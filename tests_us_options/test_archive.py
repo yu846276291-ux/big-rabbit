@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import io
+import json
 import unittest
 from datetime import date, timedelta
 from unittest.mock import Mock, patch
@@ -41,6 +42,9 @@ class Repository:
             assert data["base_tree"] == self.root
             self.pending = self.files.copy()
             for x in data["tree"]:
+                if "sha" in x and x["sha"] is None:
+                    self.pending.pop(x["path"])
+                    continue
                 raw = x["content"].encode()
                 key = hashlib.sha1(b"blob %d\0" % len(raw) + raw, usedforsecurity=False).hexdigest()
                 self.blobs[key] = raw
@@ -66,8 +70,19 @@ class Repository:
         db = self.connect()
         if db.open(d):
             return False
-        db.publish({"schema": a.VERSION, "us_date": d}, "测试 " + d, {"MU": {"iv30": .31}}, complete)
+        report = {"schema": a.VERSION, "us_date": d, "status": "ok" if complete else "partial",
+                  "complete": complete, "quality_status": "ok", "research_status": "ok" if complete else "partial",
+                  "archive_status": "saved" if complete else "saved_partial", "archive_complete": complete}
+        db.publish(report, "测试 " + d, {"MU": {"iv30": .31}}, complete)
         return True
+
+    def read(self, path):
+        return json.loads(self.blobs[self.files[path]])
+
+    def put(self, path, obj):
+        text = a.encode(obj)
+        self.files[path] = a.object_id(text)
+        self.blobs[self.files[path]] = text.encode()
 
 
 class ArchiveTest(unittest.TestCase):

@@ -88,7 +88,10 @@ class StudyTest(unittest.TestCase):
             study.store, study.storage = repo.connect(), "pending"
             return run(study)
         failed = collect()
-        self.assertEqual(failed["status"], "research_partial")
+        self.assertEqual(failed["status"], "archive_failed")
+        self.assertEqual(failed["research_status"], "ok")
+        self.assertTrue(failed["report_complete"])
+        self.assertFalse(failed["archive_complete"])
         self.assertFalse(failed["accepted"])
         self.assertEqual(failed["quality_status"], "ok")
         repo.reject = False
@@ -113,7 +116,7 @@ class StudyTest(unittest.TestCase):
             with patch.dict(os.environ, env, clear=True), patch.object(p, "collect", return_value=run(study)), \
                     redirect_stdout(io.StringIO()) as stdout:
                 self.assertEqual(p.main(), 1)
-            self.assertIn("options-v11-partial", (base/"out").read_text())
+            self.assertIn("options-v121-partial", (base/"out").read_text())
             public = stdout.getvalue() + (base/"summary").read_text(encoding="utf-8") + (base/"quality").read_text()
             for key in ("FAKESECRET", "FAKEARCHIVE", "FAKEKEY", "price_range", "call_iv",
                         "provider_minus_model_gap", "261231C", "denominator", "within_pct"):

@@ -2,9 +2,11 @@
 import itertools
 from statistics import median
 
+from src_us_options.analysis import number, pct
 from src_us_options.research import SIDES, metric
 
 WINDOWS = (20, 60, 120, 252)
+IV_SERIES = ("weighted_volume", "iv30", "fixed30")
 LOOKBACK = 60
 MINIMUM = 20
 Z = 3.5
@@ -89,15 +91,26 @@ def oi_history(series, sessions):
     return result[::-1], "ok" if len(result) > 1 else "not_consecutive"
 
 
-def location(series, field, window):
-    subset = [r[field] for r in series[-window:]
-              if r.get(field) is not None and field not in r.get("poor", ())]
-    out = {"n": len(subset), "required": window, "percentile": None, "rank": None}
-    if len(subset) != window:
+def location(series, field, window, *, research=False):
+    """The denominator is the fixed calendar window, including today's session."""
+    def valid(row):
+        return number(row.get(field)) and row[field] > 0 and field not in row.get("poor", ())
+    subset = [r[field] for r in series[-window:] if valid(r)]
+    n = len(subset)
+    threshold = 80 if research else 100
+    minimum = (window * threshold + 99) // 100
+    out = {"n": n, "required": window, "minimum_n": minimum, "minimum_pct": threshold,
+           "missing_n": window - n, "missing_pct": pct(window - n, window),
+           "coverage_pct": pct(n, window), "reliability": "insufficient",
+           "percentile": None, "rank": None}
+    if n < minimum:
         return dict(out, status="short_history")
-    x = subset[-1]
+    if not valid(series[-1]):
+        return dict(out, status="missing_today")
+    x = series[-1][field]
+    out["reliability"] = "full" if n == window else "partial"
     lower, upper = min(subset), max(subset)
-    out["percentile"] = 100 * sum(v < x for v in subset) / window
+    out["percentile"] = 100 * sum(v < x for v in subset) / n
     if upper == lower:
         return dict(out, status="flat_range")
     return dict(out, rank=100 * (x - lower) / (upper - lower), status="ok")
@@ -147,8 +160,9 @@ def enrich(item, current, earlier, sessions):
             trends[k] = changes(series, k, (1, 5, 10, 20))
         elif k.startswith("oi_"):
             trends[k] = changes(oi, k, (1, 5, 10, 20))
-    item["history"] = {k: {str(w): location(series, k, w) for w in WINDOWS}
-                       for k in ("iv30", "fixed30", "weighted_volume")}
+    for name in ("history", "research_history"):
+        item[name] = {k: {str(w): location(series, k, w, research=name == "research_history")
+                          for w in WINDOWS} for k in IV_SERIES}
     checks = {
         "iv_change": detect(series, "iv30"),
         "term_inversion": detect(series, "slope", delta=False, up_only=True),

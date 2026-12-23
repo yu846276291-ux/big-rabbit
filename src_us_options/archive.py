@@ -14,7 +14,8 @@ API = "https://api.github.com/repos/" + REPOSITORY
 INDEX = "data/us_options/index.json"
 LATEST = "us_options_latest.json"
 MARKDOWN = "us_options_latest.md"
-VERSION = "1.2"
+VERSION = "1.2.1"
+LEGACY_VERSION = "1.2"
 
 
 class ArchiveError(Exception):
@@ -38,6 +39,23 @@ def snapshot(day):
     return f"data/us_options/{day}.json"
 
 
+def diagnostic(day, suffix="json"):
+    return f"data/us_options/partial/{day}.{suffix}"
+
+
+def object_id(content):
+    raw = content.encode()
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw,
+                        usedforsecurity=False).hexdigest()
+
+
+def is_complete(report, day):
+    return (report.get("schema") == VERSION and report.get("us_date") == day
+            and report.get("archive_complete") is True
+            and report.get("status") == report.get("quality_status") == report.get("research_status") == "ok"
+            and report.get("archive_status") == "saved" and report.get("complete") is True)
+
+
 def month_path(month):
     return f"data/us_options/series/{month}.json"
 
@@ -52,7 +70,7 @@ class Archive:
     def __init__(self, token):
         self.token = token
         self.http = build_opener(NoRedirect()).open
-        self.index = {"schema": VERSION, "reports": {}, "months": {}}
+        self.index = {"schema": VERSION, "reports": {}, "months": {}, "partial": {}}
         self.months = {}
         self.paths = {}
 
@@ -87,21 +105,22 @@ class Archive:
         return info["id"]
 
     def read(self, path, expected=None):
-        oid = identifier(self.paths[path])
+        return self.read_object(self.paths[path], expected)
+
+    def read_object(self, oid, expected=None):
+        oid = identifier(oid)
         blob = self.request("GET", "/git/blobs/" + oid)
         if blob["encoding"] != "base64" or blob["sha"] != oid:
             raise ArchiveError()
         raw = base64.b64decode("".join(blob["content"].split()), validate=True)
-        # GitHub currently uses Git SHA-1 object IDs. SHA-256 also covers report contents.
-        full = b"blob " + str(len(raw)).encode() + b"\x00" + raw
-        if hashlib.sha1(full, usedforsecurity=False).hexdigest() != oid:
-            raise ArchiveError()
         text = raw.decode()
-        if expected and digest(text) != expected:
+        if object_id(text) != oid or (expected is not None and digest(text) != expected):
             raise ArchiveError()
         return text
 
     def open(self, day):
+        self.months.clear()
+        self.restore = {}
         self.repo_id = self.private()
         ref = self.request("GET", "/git/ref/heads/main")
         self.parent = identifier(ref["object"]["sha"])
@@ -114,24 +133,63 @@ class Archive:
             if any(p.startswith(("data/us_options/", "us_options_latest.", ".github/workflows/"))
                    for p in self.paths):
                 raise ArchiveError()
+            self.index = {"schema": VERSION, "reports": {}, "months": {}, "partial": {}}
             return False
         self.index = json.loads(self.read(INDEX))
         reports = self.index["reports"]
-        if (self.index["schema"] != VERSION or not reports or max(reports) > day
+        legacy = self.index["schema"] == LEGACY_VERSION
+        if (not legacy and self.index["schema"] != VERSION
+                or (reports and max(reports) > day)
                 or any(p.startswith(".github/workflows/") for p in self.paths)):
             raise ArchiveError()
-        for d, record in reports.items():
-            if (str(date.fromisoformat(d)) != d or self.paths.get(snapshot(d)) != record["oid"]
-                    or d[:7] not in self.index["months"]):
+        partial = self.index.setdefault("partial", {})
+        if not reports and not partial:
+            raise ArchiveError()
+        for d, record in partial.items():
+            if (str(date.fromisoformat(d)) != d or self.paths.get(diagnostic(d)) != record["oid"]
+                    or self.paths.get(diagnostic(d, "md")) != record["md_oid"]):
                 raise ArchiveError()
-        latest = reports[max(reports)]
-        if (self.paths.get(LATEST) != latest["oid"] or self.paths.get(MARKDOWN) != latest["md_oid"]
-                or {p for p in self.paths if re.fullmatch(r"data/us_options/[0-9-]+\.json", p)}
+        for d, record in reports.items():
+            if legacy:
+                record["version"] = LEGACY_VERSION
+            if (str(date.fromisoformat(d)) != d or self.paths.get(snapshot(d)) != record["oid"]
+                    or d[:7] not in self.index["months"]
+                    or record["version"] not in (LEGACY_VERSION, VERSION)
+                    or type(record["complete"]) is not bool):
+                raise ArchiveError()
+        if ({p for p in self.paths if re.fullmatch(r"data/us_options/[0-9-]+\.json", p)}
                 != {snapshot(d) for d in reports}):
             raise ArchiveError()
-        for path, field in ((LATEST, "sha256"), (MARKDOWN, "md_sha256")):
-            self.read(path, latest[field])
-        return day in reports and reports[day]["complete"] is True
+        latest_day = max((d for d, item in reports.items() if item["complete"]), default=None)
+        # 1.2 promoted partial runs to latest. Validate that tree before repairing aliases.
+        alias_day = max(reports) if legacy else latest_day
+        if alias_day is None:
+            if LATEST in self.paths or MARKDOWN in self.paths:
+                raise ArchiveError()
+            return False
+        latest = reports[alias_day]
+        if self.paths.get(LATEST) != latest["oid"] or self.paths.get(MARKDOWN) != latest["md_oid"]:
+            raise ArchiveError()
+        doc = json.loads(self.read(LATEST, latest["sha256"]))
+        self.read(MARKDOWN, latest["md_sha256"])
+        if doc.get("us_date") != alias_day or doc.get("schema") != latest["version"]:
+            raise ArchiveError()
+        if alias_day != latest_day:
+            if latest_day:
+                prior = reports[latest_day]
+                self.restore = {LATEST: self.read(snapshot(latest_day), prior["sha256"]),
+                                MARKDOWN: self.read_object(prior["md_oid"], prior["md_sha256"])}
+                saved = json.loads(self.restore[LATEST])
+                if saved["us_date"] != latest_day or saved["schema"] != LEGACY_VERSION:
+                    raise ArchiveError()
+            else:
+                self.restore = {LATEST: None, MARKDOWN: None}
+        if alias_day != day or latest["version"] != VERSION or not latest["complete"]:
+            return False
+        if not is_complete(doc, day):
+            raise ArchiveError()
+        self.month(day[:7])  # A missing or corrupt series must never authorize a skip.
+        return True
 
     def month(self, key):
         if key not in self.months:
@@ -146,28 +204,37 @@ class Archive:
         return self.months[key]
 
     def load(self, sessions):
-        return {d: self.month(d[:7])[d] for d in sessions[:-1] if d in self.index["reports"]}
+        return {d: self.month(d[:7])[d] for d in sessions[:-1]
+                if self.index["reports"].get(d, {}).get("complete") is True}
 
     def publish(self, report, markdown, frames, complete):
         day = report["us_date"]
+        previous = self.index["reports"].get(day, {})
         if (self.repo_id != self.private() or report["schema"] != VERSION
                 or str(date.fromisoformat(day)) != day
-                or self.index["reports"].get(day, {}).get("complete")
+                or (previous.get("complete") and previous.get("version") == VERSION)
+                or complete != is_complete(report, day)
+                or (not complete and (report.get("complete") is not False or report.get("status") != "partial"
+                                       or report.get("archive_status") != "saved_partial"))
                 or any(d > day for d in self.index["reports"])):
             raise ArchiveError()
         text = encode(report)
-        month = day[:7]
-        series = encode({**self.month(month), day: frames})
-        files = {snapshot(day): text, LATEST: text, MARKDOWN: markdown, month_path(month): series}
-        def oid(content):
-            raw = content.encode()
-            return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\x00" + raw,
-                                usedforsecurity=False).hexdigest()
-        record = {"complete": complete, "sha256": digest(text), "md_sha256": digest(markdown),
-                      "oid": oid(text), "md_oid": oid(markdown)}
-        files[INDEX] = encode({"schema": VERSION, "reports": {**self.index["reports"], day: record},
-                               "months": {**self.index["months"], month: digest(series)}})
-        items = [{"path": p, "mode": "100644", "type": "blob", "content": v}
+        record = {"complete": complete, "version": VERSION, "sha256": digest(text),
+                  "md_sha256": digest(markdown), "oid": object_id(text), "md_oid": object_id(markdown)}
+        index = {**self.index, "schema": VERSION}
+        if complete:
+            month = day[:7]
+            series = encode({**self.month(month), day: frames})
+            files = {snapshot(day): text, LATEST: text, MARKDOWN: markdown, month_path(month): series}
+            index["reports"] = {**self.index["reports"], day: record}
+            index["months"] = {**self.index["months"], month: digest(series)}
+        else:
+            # Diagnostics never enter the complete series or displace a good same-day report.
+            files = {**self.restore, diagnostic(day): text, diagnostic(day, "md"): markdown}
+            index["partial"] = {**self.index["partial"], day: record}
+        files[INDEX] = encode(index)
+        items = [{"path": p, "mode": "100644", "type": "blob",
+                  **({"content": v} if v is not None else {"sha": None})}
                  for p, v in files.items()]
         tree = self.request("POST", "/git/trees", base_tree=self.base, tree=items)
         tree_sha = identifier(tree["sha"])

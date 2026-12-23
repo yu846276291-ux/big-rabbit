@@ -34,13 +34,19 @@ def temperature(item):
     return {"level": level, **w}
 
 
-def private_report(quality, items):
+def private_report(quality, items, *, research_status=None, archive_status="unconfigured", errors=None):
+    if research_status is None:
+        research_status = "ok" if items and all(m.get("status") == "ok" for m in items.values()) else "partial"
+    complete = quality["quality_status"] == research_status == "ok"
     ranked = [{"symbol": symbol, "kind": k, **test}
               for symbol, item in items.items() for k, test in item.get("monitor", {}).items()
               if test["direction"]]
     ranked.sort(key=lambda x: -abs(x["score"]))
     return {"schema": VERSION, "us_date": quality["us_date"], "generated_cn": quality["finished_cn"],
-            "source": "Alpaca indicative / split SIP", "status": quality["quality_status"],
+            "source": "Alpaca indicative / split SIP", "status": "ok" if complete else "partial",
+            "quality_status": quality["quality_status"], "research_status": research_status,
+            "archive_status": archive_status, "complete": complete,
+            "archive_complete": complete and archive_status == "saved", "errors": errors or {},
             "timing": quality["timing_status"], "mode": quality["session"],
             "units": {"iv_rv": "annual_fraction", "move_pct": "percent", "distance": "USD",
                       "changes": "absolute_difference", "dte": "calendar_days", "zone": "America/New_York"},
@@ -49,8 +55,10 @@ def private_report(quality, items):
 
 
 def markdown(report):
-    lines = [f"# 美股期权研究日报 · {report['us_date']}", "",
-             (f"美东交易日，生成于北京时间 {report['generated_cn']}。采集质量 {report['status']}，"
+    state = "完整" if report["complete"] else "不完整 · 仅作失败诊断"
+    lines = [f"# 美股期权研究日报 · {report['us_date']} · {state}", "",
+             (f"美东交易日，生成于北京时间 {report['generated_cn']}。采集质量 {report['quality_status']}，"
+             f"计算 {report['research_status']}，归档 {report['archive_status']}，"
              f"时效 {report['timing']}，模式 {report['mode']}。仅限个人研究。"), "",
              "## SPY 与 QQQ 风险温度", "",
              "温度取近30天平值 IV 在最近60个交易日的位置。前20%为偏高，后20%为偏低。"]
@@ -87,6 +95,21 @@ def markdown(report):
             " / ".join(number(h["20"][k]) for k in ("percentile", "rank")),
             " / ".join(str(w["n"]) for w in h.values()))
     lines.extend(["", "星号表示总方差插值。变化为绝对差，历史窗口内样本不足时不计算排名。"])
+    section("研究窗口与缺失情况", "标的 指标 20日 60日 120日 252日")
+    def window_text(w):
+        level = {"full": "完整", "partial": "部分", "insufficient": "不足"}[w["reliability"]]
+        if w["status"] == "missing_today":
+            level = "当日缺失"
+        if w["status"] == "flat_range":
+            level += "·极差为零"
+        return (f"{number(w['percentile'])}/{number(w['rank'])} · {w['n']}/{w['required']}"
+                f" · 缺{w['missing_pct']:g}% · {level}")
+    for s, item in valid.items():
+        for k, label in (("weighted_volume", "核心量加权"), ("iv30", "近30天"), ("fixed30", "固定30天")):
+            windows = item["research_history"][k]
+            add(s, label, *(window_text(windows[d]) for d in ("20", "60", "120", "252")))
+    lines.extend(["", ("各栏显示分位/Rank、有效数/交易日数、缺失率和可靠性。研究窗口要求至少80%有效且当日有效。"
+                  "风险温度仍使用严格窗口，研究分位不替补严格分位。")])
     section("隐含与实际波动率", "标的 RV5 RV10 RV20 RV60 近30天IV减RV20 IV/RV20")
     for s, item in valid.items():
         add(s, *(vol(value(item["rv"], k)) for k in ("5", "10", "20", "60")),
@@ -133,6 +156,13 @@ def markdown(report):
             row["n"], row["quality"])
     if not report["alerts"]:
         lines.extend(["", "暂无达到阈值且样本充足的异常。历史不足时跳过判定。"])
+    section("合约池与历史纳入", "标的 美东合约查询起始 名单 快照 同日报价 收盘附近双边 成交量日线 纳入历史")
+    for s, item in valid.items():
+        u = item.get("universe", {})
+        add(s, u.get("contracts_start_et"), u.get("contracts_n"), u.get("snapshot_n"),
+            u.get("same_day_quote_n"), u.get("near_close_n"), u.get("volume_n"),
+            "是" if report["complete"] and item.get("history_eligible") else "否")
+    lines.extend(["", "跨美东日期的查询与不完整日报不进入月度序列。快照数量不代表可成交报价。"])
     lines.extend(["", "## 缺失、可信度与滞后", "",
                   ("采用免费参考行情，价差、报价时间和模型输入均可能影响结果。IV 变化与价差分别按年化小数及百分比存储。"
                   "异常检测至少需要20个先前有效样本。下列统计仅描述可用性。")])

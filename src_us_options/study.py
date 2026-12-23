@@ -12,11 +12,16 @@ class Study:
         self.store = archive.Archive(token) if token else None
         self.storage = "pending" if token else "unconfigured"
         self.rows = {}
+        self.rosters = {}
         self.sessions, self.prices = [], {}
         self.prior = {}
 
     def completed(self, day):
         if self.store:
+            self.storage = "pending"
+            self.prior.clear()
+            self.rows.clear()
+            self.rosters.clear()
             try:
                 return self.store.open(str(day))
             except STORAGE_ERRORS:
@@ -42,13 +47,20 @@ class Study:
                 item["collection"] = quality["status"]
                 item["coverage_pct"] = quality.get("coverage_pct", {})
                 item["layers"] = quality.get("layers")
+                universe = quality.get("universe", {})
+                item["universe"] = {**universe, "roster_sha256": self.rosters.get(symbol)}
+                eligible = bool(quality["status"] == "ok" and spot and self.calendar_ok
+                                and universe.get("query_same_et_day"))
+                item["history_eligible"] = eligible
                 frame = history.frame(item)
-                history.enrich(item, frame, {d: group.get(symbol, {}) for d, group in self.prior.items()},
+                current = frame if eligible else {k: [] if k == "poor" else None for k in frame}
+                history.enrich(item, current,
+                               {d: group.get(symbol, {}) for d, group in self.prior.items()},
                                self.sessions)
                 tested.update(audit.check(item, rows, spot, self.sessions, bars))
                 archive.encode(item)
                 items[symbol] = item
-                if quality["status"] == "ok" and spot and self.calendar_ok:
+                if eligible:
                     frames[symbol] = frame
             except audit.Mismatch:
                 failures["mismatch"] += 1
@@ -56,17 +68,29 @@ class Study:
             except (ValueError, TypeError, KeyError, IndexError, AttributeError, ArithmeticError):
                 failures["calculation"] += 1
                 items[symbol] = {"status": "calculation_failed"}
-        private = reports.private_report(report, items)
+        if not self.calendar_ok:
+            failures["calendar"] += 1
+        if self.price_api_error:
+            failures["stock_history"] += 1
+        calculated = not failures and all(item["status"] == "ok" for item in items.values())
+        research_status = "ok" if calculated else "partial"
+        complete = calculated and report["quality_status"] == "ok"
+        # This payload becomes visible only if the atomic ref update succeeds. A failed
+        # write is reported independently in Actions, never as a successful archive.
+        target = "saved" if complete else "saved_partial"
+        private = reports.private_report(
+            report, items, research_status=research_status, errors=dict(failures),
+            archive_status=target if self.storage == "pending" else self.storage)
         markdown = reports.markdown(private)
         archive.encode(private)
-        complete = (not failures and self.calendar_ok and not self.price_api_error
-                    and report["quality_status"] == "ok")
         if self.store and self.storage == "pending":
             try:
                 self.store.publish(private, markdown, frames, complete)
-                self.storage = "saved" if complete else "saved_partial"
+                self.storage = target
             except STORAGE_ERRORS:
                 self.storage = "failed"
+        report.update(research_status=research_status, report_complete=complete,
+                      archive_status=self.storage, archive_complete=self.storage == "saved")
         report["research"] = {
             "availability": audit.availability(items), "recomputed": dict(tested),
             "errors": dict(failures), "calendar_ok": self.calendar_ok,

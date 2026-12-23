@@ -100,6 +100,9 @@ def availability(items):
                 counts["pcr_" + group + "_" + k] += int(v["value"] is not None)
         counts["iv_rv"] += int(item["iv30_over_rv20"]["value"] is not None)
         counts["history_20"] += int(item["history"]["iv30"]["20"]["status"] == "ok")
+        counts["history_eligible"] += int(item.get("history_eligible", False))
+        counts["weighted_volume_research_20"] += int(
+            item["research_history"]["weighted_volume"]["20"]["status"] == "ok")
         counts["positions"] += int(bool(item["positions"]))
         counts["oi_stale"] += int(any(p["stale"] for p in item["positions"].values()))
         counts["oi_consecutive"] += int(item["oi_change_status"] == "ok")
