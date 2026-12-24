@@ -11,6 +11,8 @@ from xml.etree import ElementTree
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .recovery import History
+
 import pandas as pd
 import pandas_market_calendars as calendars
 import requests
@@ -187,6 +189,7 @@ def download(tickers, sessions, *, historical=False):
     result = treasury(sessions) if {"UST2","UST10"}.intersection(tickers) else {}
     tickers = [s for s in tickers if s not in ("UST2","UST10")]
     history_only = {}
+    recovery = History(sessions)
     day, prev = sessions[-1], sessions[-2]
     for i in range(0, len(tickers), 80):
         pending = list(tickers[i:i+80])
@@ -200,6 +203,8 @@ def download(tickers, sessions, *, historical=False):
                 logging.warning("Yahoo 批次异常 %s", type(exc).__name__)
                 batch = {}
             for ticker, bars in batch.items():
+                if not historical and ticker not in MACRO:
+                    bars = recovery.restore(ticker, bars)
                 if bars["Close"].notna().any():
                     history_only[ticker] = bars
                 pair = bars.reindex([prev, day])
@@ -214,6 +219,7 @@ def download(tickers, sessions, *, historical=False):
             if attempt < 3:
                 time.sleep(2 ** (attempt + 1))
         logging.info("行情进度 %d/%d，本批缺 %d", min(i+80,len(tickers)), len(tickers), len(pending))
+    recovery.summary()
     for ticker, bars in history_only.items():
         if ticker not in result and day in bars.index and pd.notna(bars.at[day,"Close"]):
             result[ticker]=bars

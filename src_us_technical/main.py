@@ -22,6 +22,7 @@ from .data import (
     ready,
     sessions,
     get_prices,
+    session_cache,
     write,
     read,
     encode,
@@ -261,6 +262,9 @@ def process(root, dest, prices, days, start, *, recompute=False, live=False, sou
         if day == end:
             doc = build(d, run, generated, current, g)
             doc.update(history_start=days[0], fingerprint=fp[day], source=SOURCE, origin=origin)
+            if source and source.get("as_of") == day:
+                doc["session_bars"] = session_cache(prices, days, source)
+                doc["recovery_sources"] = {k: v["source"] for k, v in doc["session_bars"].items() if k < day}
             if journal:
                 doc["forward"] = journal.append(d, prices, run, generated)
                 for row in doc["securities"].values():
