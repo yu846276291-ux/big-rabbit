@@ -16,6 +16,7 @@ import pandas as pd
 from src_us.collector import ET, BENCHMARKS, calendars, yf
 from src_us.settings import settings, active_etfs
 from src_us.archive import write
+from src_us.recovery import archived, agrees
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIVERSE = json.loads((ROOT / "config/us_technical_universe.json").read_bytes())
@@ -248,6 +249,66 @@ def revision(old, new, meta):
     return bool(new.loc[new.index > old.index[-1], FIELDS[6:]].ne(0).any().any())
 
 
+def session_backups(root, grid):
+    """Read only sessions earlier than the requested close, including on fresh runners."""
+    sources = {}
+    for path in (root / "data/us_recovery").glob("????-??-??.json"):
+        item = json.loads(path.read_bytes())
+        if item["date"] != path.stem or item["fields"] != FIELDS:
+            raise ValueError(f"invalid backup {path.name}")
+        sources[path.stem] = item
+    latest = root / "us_technical_latest.json"
+    if latest.exists():
+        doc = json.loads(latest.read_bytes())
+        for day, item in doc.get("session_bars", {}).items():
+            if day <= doc["as_of_et"] and item["date"] == day and item["fields"] == FIELDS:
+                sources.setdefault(day, item)
+    result = {}
+    for prev, day in zip(grid, grid[1:-1]):
+        if day in sources:
+            result[day] = (sources[day], archived(day, root), prev, archived(prev, root))
+    return result
+
+
+def recover_history(symbol, raw, backups):
+    """Never replace conflicting quotes, infer adjustments, or supply today's prices."""
+    used = {}
+    if raw.empty or not raw.index.is_unique:
+        return raw, used
+    for day, (item, quotes, prev, base) in backups.items():
+        if symbol not in item["bars"] or prev not in raw.index or day >= raw.index.max():
+            continue
+        row = dict(zip(FIELDS, item["bars"][symbol], strict=True))
+        if symbol not in quotes or not agrees(row["Close"], quotes[symbol][0]):
+            continue
+        if symbol not in base or not agrees(float(raw.at[prev, "Close"]), base[symbol][0]):
+            continue
+        if day in raw.index:
+            observed = raw.loc[day, FIELDS]
+            if not observed[FIELDS[:6]].isna().any():
+                continue
+            if any(pd.notna(v) and v != row[k] for k, v in observed.items()):
+                continue
+        raw = raw.astype({k: float for k in FIELDS if pd.api.types.is_integer_dtype(raw[k])})
+        raw.loc[day, FIELDS] = [row[k] for k in FIELDS]
+        used[day] = item["source"]
+    return (raw.sort_index() if used else raw), used
+
+
+def session_cache(prices, days, source):
+    """Keep latest validated bars and previously needed repairs with the published report."""
+    result = {}
+    for s, info in source.get("details", {}).items():
+        if info.get("error") or s not in prices:
+            continue
+        for day, provider in {**info.get("recovered", {}), days[-1]: SOURCE}.items():
+            if day not in prices[s].index or day > days[-1]:
+                continue
+            item = result.setdefault(day, dict(date=day, source=provider, fields=FIELDS, bars={}))
+            item["bars"][s] = prices[s].loc[day, FIELDS].tolist()
+    return result
+
+
 def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=False, anchor=None):
     names = names or symbols()
     root.mkdir(parents=True, exist_ok=True)
@@ -281,9 +342,12 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
                 start = grid[0]
         pending.setdefault(start, []).append(s)
 
+    backups = session_backups(ROOT, grid) if fetch is yahoo else {}
+
     def store(s, raw, start, attempt):
         meta = UNIVERSE["stocks"].get(s, {}) | D["listing"].get(s, {})
         days = grid if start <= grid[0] else grid[grid.index(start) :]
+        raw, recovered = recover_history(s, raw, backups)
         clean, issues = validate(raw, days, meta)
         old = cached.get(s, pd.DataFrame())
         if not old.empty and start > grid[0] and revision(old, clean, meta):
@@ -299,6 +363,8 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
             attempts=attempt + 1,
             received=len(clean),
         )
+        if recovered:
+            info["recovered"] = {d: v for d, v in recovered.items() if d in clean.index}
         if raw.attrs.get("single_day_fields"):
             info["single_day_fields"] = raw.attrs["single_day_fields"]
         if clean.empty or (not old.empty and len(old.index.intersection(days).difference(clean.index))):
@@ -360,6 +426,11 @@ def collect(root, end, names=None, *, fetch=yahoo, sleep=time.sleep, refresh=Fal
     valid = [
         s for s in names if s in cached and end in cached[s].index and not manifest["details"][s].get("error")
     ]
+    for day in grid[-5:]:
+        recovered = [s for s, r in manifest["details"].items() if day in r.get("recovered", {})]
+        missing = [s for s, r in manifest["details"].items() if day in r["issues"]]
+        if recovered or missing:
+            print("Yahoo", day, "recovered", len(recovered), "missing", len(missing), missing[:5], flush=True)
     manifest["coverage"] = coverage(
         valid,
         {
