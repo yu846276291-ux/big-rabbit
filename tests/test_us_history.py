@@ -1,6 +1,10 @@
 from datetime import date
-from unittest import TestCase
+from importlib.util import find_spec
+from unittest import SkipTest, TestCase
 from unittest.mock import patch
+
+if not all(find_spec(dep) for dep in ("yfinance", "pandas_market_calendars")):
+    raise SkipTest("美股测试使用独立的 requirements-us.txt")
 
 import pandas as pd
 
